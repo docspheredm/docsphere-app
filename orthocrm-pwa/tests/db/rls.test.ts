@@ -232,7 +232,8 @@ describe("analytics", () => {
       `insert into visits(tenant_id, patient_id, visit_type) values ($1, $2, 'new'), ($1, $3, 'new'), ($1, $2, 'follow_up')`,
       [tenantA, patientA, p2],
     );
-    const r = await one<{ v: any }>(
+    type Summary = { footfall: Record<string, number>; referral_sources: unknown[]; mri_conversion: Record<string, number>; consult_conversion: Record<string, number>; turnaround_hours: Record<string, { received: number }> };
+    const r = await one<{ v: Summary }>(
       `select public.analytics_summary($1, current_date - 60, current_date) as v`,
       [tenantA],
     );
