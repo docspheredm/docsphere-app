@@ -1,6 +1,8 @@
 /** Single place to rename / white-label the product. */
 export const BRAND = {
-  name: "Implant Identifier",
+  name: "Prosthetic Joint Identifier",
+  /** Home-screen label: phones cut off longer names. */
+  shortName: "Joint ID",
   version: "v1",
   tagline: "Serial hip and knee arthroplasty films, read zone by zone.",
   description:
