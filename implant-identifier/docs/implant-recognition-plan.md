@@ -117,6 +117,11 @@ paper's held-out 180-film test set, re-scored identically through onnxruntime. D
 `ml/README.md`: no test yet on implants outside the 12 classes, single-hospital data, and licence pending. The
 weights are internal only.
 
+Leave-one-model-out tests (4 held-out models) chose the unknown-implant gate. kNN distance in feature space flagged a
+mean of 84 % of unseen-model films while answering 90 % of known films; the model's own confidence flagged 69 %.
+Lookalikes (Polarstem vs Corail) remain the weak spot, flagged 54 %. The planned fix is outlier exposure with
+"other implant" films from partner hospitals.
+
 ## 6. Next steps (owner: clinical lead + DocSphere)
 1. Pick 1–2 partner hospitals and start the EC and data-sharing paperwork.
 2. Run the full-document source check and fill the unverified catalogue gaps (§1).

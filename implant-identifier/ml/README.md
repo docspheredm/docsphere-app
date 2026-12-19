@@ -45,7 +45,41 @@ Patel 2021 reported 98.9 % top-1 with an ensemble; this is a single 17 MB model.
 - Test errors (3 of 180): 2 Polarstem films (called Corail-collar and Exeter) and 1 Furlong collared film (called Furlong collarless).
 - Every other model scored 15 of 15.
 
-**What this does not show yet:**
-- **No test on unseen implants.** The model always picks one of its 12 classes, and the abstain threshold is untested because no wrong answers happened on validation. Next: leave-one-model-out runs to measure how often an unseen implant is flagged "not confident".
+## Unknown implants: leave-one-model-out test, 19 Dec 2026
+Each run drops one implant model from training entirely (20 epochs, 384 px). It then measures how many films of that
+unseen model are flagged "not confident", while known-model test films are still answered. Accuracy on the known models
+stayed at 98.8–99.4 % top-1 in every run.
+
+Flagged share of the unseen model's films when 90 % of known films are answered:
+
+| Held-out model | Confidence (softmax) | Energy | **kNN feature distance** | Mahalanobis | AUROC, kNN vs confidence |
+|---|---|---|---|---|---|
+| Accolade II (hip) | 67 % | 44 % | **83 %** | 76 % | 0.92 vs 0.82 |
+| Polarstem (hip) | 45 % | 47 % | **54 %** | 37 % | 0.88 vs 0.69 |
+| Oxford UKA (knee) | 100 % | 100 % | **100 %** | 100 % | 0.99 vs 0.99 |
+| Legion (revision knee) | 64 % | 82 % | **100 %** | 98 % | 0.97 vs 0.84 |
+| **Mean** | 69 % | 68 % | **84 %** | 78 % | **0.94 vs 0.83** |
+
+Mean at other operating points (answering 95 / 90 / 80 % of known films):
+- kNN flags 68 / 84 / 94 % of unseen films.
+- Confidence flags 63 / 69 / 73 %.
+- Combining confidence and kNN was no better than kNN alone (73 / 81 / 90 %).
+
+Where unseen films went without a gate:
+- Polarstem → Corail (70 of 87).
+- Accolade II → Corail or Anthology.
+- Legion → Genesis II.
+- Oxford → Sigma or Genesis II.
+In each case the model picked the most similar design it knew.
+
+**Decision:** the unknown-implant gate is kNN feature distance (k = 5, Sun et al. 2022), with the threshold set to answer
+90 % of validation films. `train.py` now exports the following for the app:
+- `model.onnx`, with outputs `logits` and `embedding`;
+- `bank.f16`, the training-film features (about 2.5 MB);
+- the gate rule, in `labels.json`.
+
+**What this still does not show:**
+- **Close lookalikes slip through.** About half of unseen Polarstem films still passed the gate as Corail. Two defences remain: the report always shows the top 3 and asks for op-note confirmation, and training with an "other implant" class (outlier exposure) once partner hospitals supply films of models outside the library.
+- **Only four held-out models were tested.** The remaining eight are not yet tested.
 - **One hospital only.** All films come from Imperial College Healthcare. External validation on another hospital's films is required (Karnuta 2023).
 - **No licence.** Weights stay out of the repo and the app until the authors give written permission.
