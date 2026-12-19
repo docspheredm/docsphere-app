@@ -10,7 +10,7 @@ Compares a **baseline** and a **current** X-ray of a hip or knee replacement, me
 - **Change over time**: zone widths baseline vs current; subsidence (stem, tibia) and cup migration + inclination change from landmarks tapped on both AP films.
 - **Classification** (no "loose" wording — categories only): Harris (cemented stem), Engh (cementless stem), Hodgkinson (cemented cup), DeLee–Charnley with migration (cementless cup), Knee Society 1989 summed radiolucency + Modern Knee Society 2015 zonal documentation.
 - **Infection work-up**: ICM 2018 (Parvizi 2018) serum and synovial markers with the preoperative score.
-- **Design read-out**: stem length/taper/fenestrations, cup diameter/holes, tray width/keel depth → design family shortlist. Brand-level recognition needs a labelled reference library (not in v1).
+- **Design read-out**: stem length/taper/fenestrations, cup diameter/holes, tray width/keel depth/keel shape/keel position → design family plus a ranked "design consistent with" shortlist from a sourced catalogue (`src/engine/catalogue.ts`; each feature flagged primary / secondary / unverified). Always confirm the make and model from the operation note or sticker. Plan for the reference library and on-device classifier: `docs/implant-recognition-plan.md`.
 
 Default thresholds (clinical lead, 18 Dec 2026): line > 2 mm significant; widening > 1 mm progressive; cup migration > 5 mm or > 5°; subsidence > 5 mm. They live in `src/engine/compare.ts` (`DEFAULT_THRESHOLDS`).
 

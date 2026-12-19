@@ -101,7 +101,28 @@ export function ComponentReport({ r }: { r: ComponentResult }) {
               {r.design.families.map((f) => <li key={f.name}>Consistent with: <b>{f.name}</b> <span className="text-gray-400">({f.why})</span></li>)}
             </ul>
           )}
-          <p className="mt-1 text-[11px] text-gray-500">Design family only. Confirm the make and model from the operation note or implant sticker.</p>
+          {r.design.shortlist && (
+            <div className="mt-2 border-t border-white/10 pt-2 text-sm">
+              {r.design.shortlist.items.length > 0 ? (
+                <>
+                  <div>
+                    Design consistent with:{" "}
+                    <b>{r.design.shortlist.items.map((i) => (i.manufacturer === "Various" ? i.name : `${i.manufacturer} ${i.name}`)).join(", ")}</b>
+                    {r.design.shortlist.tiedBeyond > 0 && <span className="text-gray-400"> (and {r.design.shortlist.tiedBeyond} more catalogue design{r.design.shortlist.tiedBeyond > 1 ? "s" : ""} equally consistent)</span>}
+                  </div>
+                  <ul className="mt-1 list-disc pl-5 text-xs text-gray-400">
+                    {r.design.shortlist.items.map((i) => (
+                      <li key={i.id}>{i.name}: matches {i.matched.join(", ")}{i.needsVerification ? " — some features not yet confirmed from a primary source" : ""}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <div className="text-gray-400">No design in the catalogue ({r.design.shortlist.catalogueSize} entries) matches all measured features.</div>
+              )}
+              <div className="mt-1 text-[11px] text-gray-500">Read from the film: {r.design.shortlist.basis.join("; ")}.</div>
+            </div>
+          )}
+          <p className="mt-1 text-[11px] text-gray-500">{r.design.shortlist?.caveat ?? "Design family only. Confirm the make and model from the operation note or implant sticker."}</p>
         </div>
       )}
 
