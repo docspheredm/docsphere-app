@@ -75,8 +75,33 @@ Mulford 2025). Borjali 2021 found that a CNN matched or beat at least one surgeo
   Clusterhole vs Multihole), fixation, size, and a quality flag (rotation, cropping, exposure).
 - Store the existing engine's mask for each film. A surgeon corrects it in the app, which gives
   segmentation labels at no extra cost.
-- Target: at least 50 films per model for each model the classifier names. Models with fewer films go
-  into an "other / not in library" class, so the app says so and does not guess.
+- Models below the sizing target go into an "other / not in library" class, so the app says so and does not guess.
+
+### How many films per implant model
+Count **patients**, not films: several films of one patient show the same implant and add little.
+The Orthonet prototype (section 5) shows that what matters is how distinctive the design is.
+
+| Orthonet model | Training films | Patients | Test (15 films each) |
+|---|---|---|---|
+| Furlong, no collar | 27 | 13 | 15/15 |
+| Legion | 29 | 10 | 15/15 |
+| Accolade II | 48 | 21 | 15/15 |
+| Furlong, collar | 49 | 20 | 14/15 (called no-collar) |
+| Polarstem | 72 | 39 | 13/15 (called Corail, Exeter) |
+| Exeter | 218 | 108 | 15/15 |
+
+Targets per model:
+
+| Design type | Training patients | Films (approx.) |
+|---|---|---|
+| Distinctive (Oxford UKA, Exeter, revision knees, hemi stems) | ≥ 30 | 50–60 |
+| Lookalike families (straight tapered cementless stems, similar TKA trays, collared vs collarless variants) | 100 | 150–200 |
+| Held-out test, never trained on, ideally another hospital | 20–30 more | 30–50 |
+
+Also needed:
+- **"Other implant" set:** 300–500 films covering as many different models outside the library as possible. A coarse label ("not one of ours") is enough. This is the planned fix for lookalikes that pass the unknown-implant gate (`ml/README.md`).
+- **Variety within each model:** sizes, cemented and cementless, AP and lateral, several X-ray machines and hospitals, poor-quality films, osteoporotic bone. Fifty patients from three hospitals beat 100 from one machine.
+- **Scale:** a first library of the 30–40 commonest implants in India and the UAE needs roughly 2,000–4,000 patients. That is realistic from 3–4 partner hospitals' arthroplasty records. Start with the commonest 10–15 models, and collect more for each lookalike family than for distinctive designs.
 
 ## 3. On-device classifier
 

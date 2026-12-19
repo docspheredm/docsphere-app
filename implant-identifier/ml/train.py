@@ -336,7 +336,7 @@ def main():
         ood_dl = DataLoader(Films([(r[0], classes[0], r[2]) for r in ood_rows], classes, a.size, False), batch_size=a.batch)
         lo, _ = predict(model, ood_dl, device)
         f_ood = embed(model, ood_dl, device)
-        report["test_knn_gate"]["out_of_library_flagged"] = float((fd.knn(f_ood) < knn_thr).mean())
+        report["test_knn_gate"]["out_of_library_flagged"] = float((fd.knn(f_ood) < knn_thr).float().mean())
         report["out_of_library"] = out_of_library(lt, lo, temp, sorted(excluded), classes, fd, f_test, f_ood)
         print(json.dumps(report["out_of_library"]["summary"], indent=2), flush=True)
     (out / "report.json").write_text(json.dumps(report, indent=2))
