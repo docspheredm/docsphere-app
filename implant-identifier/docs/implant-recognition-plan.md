@@ -53,6 +53,19 @@ Mulford 2025). Borjali 2021 found that a CNN matched or beat at least one surgeo
 | GitHub search, 19 Dec 2026 | No public hip or knee implant-model weights or datasets. `tamilmetaverse/hip-implant-ai` (MIT) is a code scaffold reporting 62 % top-1 on an unnamed hip set. Published models (Karnuta, Klemt, Mayo THA-AID / TKA-AID) did not release code or weights. | — | Nothing reusable beyond ideas |
 | Public archives (MURA, OAI, etc.) | Some arthroplasty films, rarely labelled by model | Dataset licence, often non-commercial | Negatives and robustness (unknown-implant class) only |
 
+### Manufacturer images (checked 19 Dec 2026)
+Requested knees: Buechel-Pappas (TTK Healthcare), Maxx Freedom, DePuy P.F.C. Sigma, DePuy ATTUNE, and DePuy LCS (LCS is a DePuy design, not Zimmer).
+None can be used as library images. Their published terms forbid reuse:
+- **TTK Healthcare:** content is for personal use only, and reproduction is prohibited ([terms](https://ttkhealthcare.com/terms-of-use)). No radiographs were found on its site.
+- **Maxx Orthopedics:** "All Rights Reserved", with no reuse terms. Its Freedom page shows one X-ray image.
+- **J&J MedTech (DePuy):** personal, non-commercial use only ([terms](https://www.jnjmedtech.com/en-US/legal-policy/)).
+
+So the catalogue takes their **stated design features** with citations (lcs-rp-tibia, bp-rp-tibia, freedom-tibia), and no images. To get real images:
+1. Ask each company (or its Indian distributor) for written permission to use the radiographs in their surgical technique guides.
+2. Better: collect films of these implants from partner hospitals in India, where all five are widely used.
+
+Open-access papers under CC BY are the only public images reusable commercially. Check each article's licence: CC BY-NC and CC BY-ND do not qualify.
+
 ### De-identification (ScanVeil)
 1. Each film passes through ScanVeil's pipeline on the contributing site's own device before it leaves the
    hospital. ScanVeil OCRs burned-in text and blacks it out by default, keeping side and view markers and

@@ -107,6 +107,13 @@ export const SOURCES = {
   attuneCompetitor: { kind: "secondary", title: "Competitor analysis document describing ATTUNE tibia as 10 symmetric sizes (not a DePuy source)", ref: "https://www.scribd.com/document/639107256/Attune-Competitive-Analysis" },
   nexgenLegacy: { kind: "manufacturer", title: "Zimmer NexGen Legacy surgical technique (stemmed tibial base plates: keeled, fluted, A/P wedge), hosted on a public procurement site", ref: "https://storage.mtender.gov.md/get/1a7ae6c6-a72d-42fd-bfca-c4ef55a2ef2c-1656621709710" },
   oxfordXray: { kind: "manufacturer", title: "Zimmer Biomet. Oxford Partial Knee X-ray guide", ref: "https://www.zimmerbiomet.com/content/dam/zb-corporate/en/products/specialties/knee/oxford-cementless-partial-knee-replacement/0224.1-GLBL-en-oxford-x-ray-guide.pdf" },
+  lcsGudid: { kind: "regulator", title: "FDA GUDID: Sigma LCS Complete Porocoat tibial tray, rotating platform, cone and keel variants, sizes 2–7", ref: "https://accessgudid.nlm.nih.gov/devices/10603295025672" },
+  lcsDuofix: { kind: "paper", title: "J Knee Surg micromotion study: LCS Complete Duofix Porocoat tibial tray, central stem without auxiliary pegs, rotating platform bearing", ref: "doi:10.1055/s-0039-1694055" },
+  bpRotating: { kind: "paper", title: "Buechel FF, Pappas MJ. 31-year evolution of the rotating-platform total knee replacement (ASTM STP 1531): bearing rotation limited by a stop pin on the tibial component", ref: "https://store.astm.org/stp153120120003.html" },
+  bpGudid: { kind: "regulator", title: "FDA GUDID: B-P Total Knee System tibial platform components (Endotec), cemented and BioCoat porous variants", ref: "https://accessgudid.nlm.nih.gov/devices/00814193021519" },
+  ttkBp: { kind: "manufacturer", title: "TTK Healthcare (India): Buechel-Pappas knee range under BP Trust collaboration — primary CoCr, primary TiN-coated, revision and hinge", ref: "https://ttkhealthcare.com/medical-devices" },
+  freedomKnee: { kind: "manufacturer", title: "Maxx Orthopedics Freedom primary knee: low-profile keel (30 mm total height), cobalt-chromium baseplate, insert locked peripherally", ref: "https://maxxortho.com/medical-professionals/freedom-primary-knee-system/" },
+  freedom510k: { kind: "regulator", title: "FDA 510(k) K251717: Freedom Total Knee titanium tibial base plate, stemmed and unstemmed, cemented", ref: "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251717.pdf" },
   oxfordKeelBjj: { kind: "paper", title: "Bone Joint J 2014;96-B(3): unicompartmental knee series reporting lucency below the keel of the tibial component", ref: "doi:10.1302/0301-620X.96B3.33182" },
 } satisfies Record<string, Source>;
 export type SourceId = keyof typeof SOURCES;
@@ -270,6 +277,29 @@ export const CATALOGUE: CatalogueEntry[] = [
   {
     id: "pfc-sigma-tibia", name: "P.F.C. Sigma tibial tray", manufacturer: "DePuy Synthes", component: "tka_tibial", fixation: "either",
     features: [f("keelDepth", "Keeled tray (source needed)", [], "unverified", ["keel"])],
+  },
+  {
+    id: "lcs-rp-tibia", name: "LCS Complete rotating-platform tibial tray", manufacturer: "DePuy Synthes", component: "tka_tibial", fixation: "either",
+    features: [
+      f("bearing", "Rotating-platform mobile bearing", ["lcsGudid", "lcsDuofix"], "primary"),
+      f("keelShape", "Cone variant: central cone stem without auxiliary pegs (a keel variant also exists)", ["lcsGudid", "lcsDuofix"], "primary", ["tapered"]),
+      f("keelPosition", "Stem central on a symmetric tray", [], "unverified", ["central"]),
+    ],
+  },
+  {
+    id: "bp-rp-tibia", name: "Buechel-Pappas rotating-platform tibial tray (Endotec; TTK Healthcare in India)", manufacturer: "Endotec / TTK Healthcare", component: "tka_tibial", fixation: "either",
+    features: [
+      f("bearing", "Rotating-platform bearing; rotation limited by a stop pin on the tibial component", ["bpRotating", "ttkBp"], "primary"),
+      f("surface", "Cemented and porous-coated (BioCoat) tray variants; TiN-coated primary range in India", ["bpGudid", "ttkBp"], "primary"),
+      f("keelPosition", "Central stem (source needed)", [], "unverified", ["central"]),
+    ],
+  },
+  {
+    id: "freedom-tibia", name: "Freedom Total Knee tibial baseplate", manufacturer: "Maxx Orthopedics", component: "tka_tibial", fixation: "cemented",
+    features: [
+      f("keelDepth", "Low-profile keel in all sizes, 30 mm total height; stemmed option exists", ["freedomKnee", "freedom510k"], "primary", ["keel", "long_stem"]),
+      f("bearing", "Insert locked to the baseplate at five peripheral points (fixed bearing)", ["freedomKnee"], "secondary"),
+    ],
   },
   // ─────────────── TKA femoral (catalogue only: not yet measured from the film) ───────────────
   {
