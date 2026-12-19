@@ -6,3 +6,5 @@ export { segmentImplant, brightestPoint } from "./mask";
 export { toGray, createImg } from "./image";
 export * from "./design";
 export type { Roi } from "./mask";
+export * from "./catalogue";
+export * from "./recognise";

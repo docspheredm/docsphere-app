@@ -1,30 +1,34 @@
-import { castEdge, round1 } from "./profile";
-import type { FilmAnalysis, Point } from "./types";
+import { classesFor } from "./catalogue";
+import { round1 } from "./profile";
+import { extractFeatures, keelProfile, shortlist, stemWidths, type Shortlist } from "./recognise";
+import type { ComponentKind, FilmAnalysis, Side } from "./types";
 
 /**
- * Shape read-out of the segmented component and a shortlist of DESIGN FAMILIES it is consistent with.
- * This does not name a manufacturer: brand-level recognition needs a labelled reference library of
- * radiographs (planned). The surgeon confirms the actual implant from the operation note / sticker.
+ * Shape read-out of the segmented component, the DESIGN FAMILIES it is consistent with and a ranked
+ * shortlist of catalogue designs (src/engine/catalogue.ts) whose radiographic features match.
+ * Nothing here identifies the implant: the surgeon confirms the make and model from the operation note / sticker.
  */
 export type DesignReadout = {
   measurements: { label: string; value: string }[];
   families: { name: string; why: string }[];
+  /** catalogue designs consistent with the measured features; null when the component has no measurable features yet */
+  shortlist: Shortlist | null;
 };
 
-const add = (a: Point, b: Point, k: number): Point => ({ x: a.x + b.x * k, y: a.y + b.y * k });
+export function describeDesign(a: FilmAnalysis, procedure: string, kind?: ComponentKind, side?: Side): DesignReadout | null {
+  const base = designFamilies(a, procedure);
+  if (!base) return null;
+  const k: ComponentKind = kind ?? (a.geometry.kind === "femoral_stem" ? "femoral_stem" : a.geometry.kind === "acetabular_cup" ? "acetabular_cup" : "tibial");
+  const { measured } = extractFeatures(a, side);
+  const list = Object.keys(measured).length ? shortlist(measured, classesFor(k, procedure)) : null;
+  return { ...base, shortlist: list };
+}
 
-export function describeDesign(a: FilmAnalysis, procedure: string): DesignReadout | null {
+function designFamilies(a: FilmAnalysis, procedure: string): Omit<DesignReadout, "shortlist"> | null {
   const g = a.geometry, m = a.mask, mm = a.mmPerPx;
   const len = (px: number) => (mm ? `${round1(px * mm)} mm` : `${Math.round(px)} px`);
   if (g.kind === "femoral_stem") {
-    const perp = { x: -g.axisDir.y, y: g.axisDir.x };
-    const widthAt = (f: number) => {
-      const o = add(g.axisOrigin, g.axisDir, g.tStart + f * (g.tEnd - g.tStart));
-      const p = castEdge(m, o, perp, g.halfWidth * 4), q = castEdge(m, o, { x: -perp.x, y: -perp.y }, g.halfWidth * 4);
-      return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0;
-    };
-    const wProx = widthAt(0.15), wMid = widthAt(0.5), wDist = widthAt(0.85);
-    const length = g.tEnd - g.tStart;
+    const { prox: wProx, mid: wMid, dist: wDist, length } = stemWidths(a)!;
     const lengthMm = mm ? length * mm : null;
     const taper = wDist ? wProx / wDist : 0;
     const slender = wMid ? length / wMid : 0;
@@ -52,13 +56,7 @@ export function describeDesign(a: FilmAnalysis, procedure: string): DesignReadou
     };
   }
   if (g.kind === "tibial") {
-    let keelBottom = g.trayBottom;
-    for (let y = g.trayBottom + 1; y <= m.bbox.y1; y++) {
-      let any = false;
-      for (let x = g.trayX0; x <= g.trayX1 && !any; x++) any = m.data[y * m.width + x] === 1;
-      if (any) keelBottom = y; else break;
-    }
-    const tray = g.trayX1 - g.trayX0, keel = keelBottom - g.trayBottom;
+    const { tray, depth: keel } = keelProfile(a)!;
     const ratio = tray ? keel / tray : 0;
     const families: DesignReadout["families"] = [];
     if (/uni/i.test(procedure)) families.push({ name: "Unicondylar tibial component", why: "procedure set to unicondylar" });

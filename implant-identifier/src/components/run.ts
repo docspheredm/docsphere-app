@@ -66,7 +66,7 @@ export function runCase(s: CaseSetup, films: Films): ComponentResult[] {
         const spec = landmarkSpec(kind);
         const lb = fb!.marks[kind]?.landmarks ?? [], lc = fc!.marks[kind]?.landmarks ?? [];
         if (spec && lb.length >= spec.count && lc.length >= spec.count) migration = measureMigration(kind, rb.a, rc.a, lb, lc);
-        design = describeDesign(rc.a, PROCEDURES.find((p) => p.id === s.procedure)!.label);
+        design = describeDesign(rc.a, PROCEDURES.find((p) => p.id === s.procedure)!.label, kind, s.side);
       }
     }
     const fixation = s.fixation[kind] ?? "cemented";
