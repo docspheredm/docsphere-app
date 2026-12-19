@@ -1,4 +1,4 @@
-# Implant Identifier v1
+# Prosthetic Joint Identifier v1
 
 Compares a **baseline** and a **current** X-ray of a hip or knee replacement, measures radiolucent lines zone by zone, grades them against the published classifications and sets out the ICM 2018 infection work-up. Films are processed in the browser and never uploaded.
 

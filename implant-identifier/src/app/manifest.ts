@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
     name: `${BRAND.name} ${BRAND.version}`,
-    short_name: BRAND.name,
+    short_name: BRAND.shortName,
     description: BRAND.description,
     start_url: "/",
     scope: "/",

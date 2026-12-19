@@ -1,8 +1,8 @@
-/* Implant Identifier service worker
+/* Prosthetic Joint Identifier service worker
  * - Caches the app shell so the app works offline (theatre, ward, no signal).
  * - NEVER caches X-rays: they only exist in page memory (blob:/canvas).
  */
-const VERSION = "ii-v1";
+const VERSION = "pji-v1";
 const SHELL = `${VERSION}-shell`;
 const PRECACHE = ["/", "/about", "/manifest.webmanifest", "/icons/icon-192.png"];
 
