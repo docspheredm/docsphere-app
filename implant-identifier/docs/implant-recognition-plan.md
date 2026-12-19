@@ -66,6 +66,18 @@ So the catalogue takes their **stated design features** with citations (lcs-rp-t
 
 Open-access papers under CC BY are the only public images reusable commercially. Check each article's licence: CC BY-NC and CC BY-ND do not qualify.
 
+### Public datasets checked for these knees (19 Dec 2026)
+None has reusable, model-labelled films of the TTK, Maxx or DePuy knees:
+- **Orthonet (Patel 2021):** P.F.C. Sigma. Licence unknown; permission requested.
+- **Kim 2022 (Medicina):** labels components, not models. Images available on request only.
+- **OAI:** no implant model recorded, as far as could be found. Free under a data-use agreement, but the commercial terms are unconfirmed.
+- **Radiopaedia:** believed to be non-commercial (CC BY-NC-SA). Not confirmed: its licence page was unreachable.
+- **Kaggle and Mendeley knee sets:** osteoarthritis grading only.
+
+**Best lead:** Sharma S, Batta V et al., Indian J Orthop 2021;55:1295 ([doi:10.1007/s43465-021-00529-9](https://doi.org/10.1007/s43465-021-00529-9)).
+- Holds 127 labelled **Maxx Freedom** films, plus Optetrak, Legion, NRG, Zimmer LPS and Persona, from New Delhi, Chennai, Hyderabad, Manipal and Stanford hospitals.
+- Not public, with no data statement. Approach the authors (V. Batta; SRM Chennai). Belete, Batta & Kunz 2021 (588 knee films) is probably the same group.
+
 ### De-identification (ScanVeil)
 1. Each film passes through ScanVeil's pipeline on the contributing site's own device before it leaves the
    hospital. ScanVeil OCRs burned-in text and blacks it out by default, keeping side and view markers and
@@ -155,10 +167,10 @@ paper's held-out 180-film test set, re-scored identically through onnxruntime. D
 `ml/README.md`: no test yet on implants outside the 12 classes, single-hospital data, and licence pending. The
 weights are internal only.
 
-Leave-one-model-out tests (4 held-out models) chose the unknown-implant gate. kNN distance in feature space flagged a
-mean of 84 % of unseen-model films while answering 90 % of known films; the model's own confidence flagged 69 %.
-Lookalikes (Polarstem vs Corail) remain the weak spot, flagged 54 %. The planned fix is outlier exposure with
-"other implant" films from partner hospitals.
+Leave-one-model-out tests on all 12 models chose the unknown-implant gate. kNN distance in feature space flagged a mean of
+75 % of unseen-model films while answering 90 % of known films; the model's own confidence flagged 62 %.
+- **Weak spots:** lookalike stems (Polarstem vs Corail, 54 %), collar variants of one stem (Furlong, 53 %), and above all primary TKAs.
+- **Primary TKAs:** with only Sigma and Genesis II in the library, an unseen primary TKA was called the other one and flagged only 14–29 %. Knee model names must not be shown until the library holds many primary TKA designs plus an "other TKA" class (see "How many films per implant model").
 
 ## 6. Next steps (owner: clinical lead + DocSphere)
 1. Pick 1–2 partner hospitals and start the EC and data-sharing paperwork.
