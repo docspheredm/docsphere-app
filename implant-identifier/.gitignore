@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# ML: data and weights never enter the repo
+ml/data/
+ml/out/
+*.onnx
+*.pt
+*.pth

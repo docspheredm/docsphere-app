@@ -47,6 +47,10 @@ Mulford 2025). Borjali 2021 found that a CNN matched or beat at least one surgeo
 | **Published-paper figures** (Karnuta, Klemt, Borjali, Mulford, Yi) | Example images only | Publisher copyright; reading only | Not for training. Use for checking features only. |
 | **Manufacturer X-ray guides and surgical techniques** (e.g. the Oxford X-ray guide) | Template and reference radiographs | Manufacturer copyright; ask for written permission | Catalogue facts. Images only with written permission. |
 | **hipandkneebook.com Knee Systems Atlas** (`/kneesystemsatlas`) and **Hip Systems atlas** (`/hipsystems`), Arthroplasty Education Foundation | Knee: 13 captioned systems (Sigma, Attune, Genesis II, Journey II, Legion, Journey UKA, NexGen, Persona, Oxford, LCCK, Triathlon constrained and press-fit, Mako partial knee). Hip: 20 captioned designs (Tri-Lock, Actis, Corail, Summit cemented, S-ROM, AML, Anthology, Synergy, Polarstem, Echelon, Emperion, Redapt, Accolade I, Restoration, M/L Taper, Avenir, Versys, Arcos, Austin Moore, a modular hip). Images with captions only. | The site terms prohibit downloading or distributing copyrighted material without the owner's permission. The images carry no credit or licence, and the page has no feature text. | Shows which systems are common, and the foundation is a possible partner. Not for training or citation without written permission. |
+| **Orthonet data** (Kaggle `jamesphoward/orthonet-data`, the released Patel 2021 set) | 5.16 GB, 12 models (e.g. Corail, Exeter, Furlong Evolution, S&N Legion), train and test CSVs with patient IDs | Kaggle licence "Unknown". Permission requested 19 Dec 2026. | Internal prototype only (`ml/`) |
+| UCI "Shoulder implant X-ray manufacturer classification" (UCI 517) | 597 shoulder films, 4 manufacturers | Per the UCI record | Not hip or knee; method benchmark only |
+| Kaggle "Aseptic Loose Hip Implant X-Ray Database" (HipXNet) | Hip films labelled by implant state, not by model | Check the Kaggle licence | Negatives and segmentation only |
+| GitHub search, 19 Dec 2026 | No public hip or knee implant-model weights or datasets. `tamilmetaverse/hip-implant-ai` (MIT) is a code scaffold reporting 62 % top-1 on an unnamed hip set. Published models (Karnuta, Klemt, Mayo THA-AID / TKA-AID) did not release code or weights. | — | Nothing reusable beyond ideas |
 | Public archives (MURA, OAI, etc.) | Some arthroplasty films, rarely labelled by model | Dataset licence, often non-commercial | Negatives and robustness (unknown-implant class) only |
 
 ### De-identification (ScanVeil)
@@ -107,7 +111,13 @@ Mulford 2025). Borjali 2021 found that a CNN matched or beat at least one surgeo
 5. **Release gate:** run DocSphere's PHI guard and build gates before any clinic rollout. Report results
    per manufacturer so a poorly served brand is visible.
 
-## 5. Next steps (owner: clinical lead + DocSphere)
+## 5. Prototype result (19 Dec 2026)
+A single MobileNetV3 (17 MB ONNX) trained on Orthonet scored **98.3 % top-1 and 99.4 % top-3** on the
+paper's held-out 180-film test set, re-scored identically through onnxruntime. Details and caveats are in
+`ml/README.md`: no test yet on implants outside the 12 classes, single-hospital data, and licence pending. The
+weights are internal only.
+
+## 6. Next steps (owner: clinical lead + DocSphere)
 1. Pick 1–2 partner hospitals and start the EC and data-sharing paperwork.
 2. Run the full-document source check and fill the unverified catalogue gaps (§1).
 3. Pilot ScanVeil-based contribution on 50 films. Measure de-identification failures and label agreement.
