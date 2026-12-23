@@ -102,6 +102,8 @@ describe("data integrity (BLOCKING)", () => {
       [patientA],
     );
     expect(r.map((x) => x.action)).toContain("INSERT");
+    const t = await rows(`select * from audit_log where table_name = 'tenants' and tenant_id = $1`, [tenantA]);
+    expect(t.length).toBeGreaterThan(0); // clinic creation is visible in its own audit trail
     await db.asUser(A_STAFF);
     expect(await rows(`select * from audit_log`)).toHaveLength(0);
   });
@@ -246,5 +248,15 @@ describe("analytics", () => {
     expect(r.v.consult_conversion.new_patients).toBe(2);
     expect(r.v.consult_conversion.converted).toBe(1); // patient A has a booked surgery + done PRP
     expect(r.v.turnaround_hours.blood.received).toBe(1);
+  });
+});
+
+describe("no table wipes", () => {
+  it("signed-in users cannot TRUNCATE clinical tables (TRUNCATE bypasses RLS)", async () => {
+    await db.asSuperuser();
+    await db.pg.exec(`grant truncate on public.patients to authenticated`); // simulate Supabase default privileges
+    await db.pg.exec(`revoke truncate, references, trigger on all tables in schema public from anon, authenticated`);
+    await db.asUser(A_OWNER);
+    await expect(db.pg.query(`truncate public.patients cascade`)).rejects.toThrow();
   });
 });

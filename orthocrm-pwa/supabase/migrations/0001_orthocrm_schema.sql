@@ -480,6 +480,9 @@ grant select                         on public.audit_log       to authenticated;
 revoke delete on public.patients, public.visits, public.captures, public.diagnostics,
                  public.care_plans, public.procedures, public.followups, public.audit_log from authenticated;
 revoke insert, update, delete, truncate on public.audit_log from authenticated;
+-- Supabase's default privileges grant TRUNCATE/REFERENCES/TRIGGER on new tables;
+-- TRUNCATE bypasses RLS, so remove them from app roles everywhere.
+revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- RPC: onboarding
@@ -606,6 +609,7 @@ from public.followups f
 join public.patients p on p.tenant_id = f.tenant_id and p.id = f.patient_id and p.deleted_at is null
 left join public.diagnostics d on f.source_type = 'diagnostic' and d.tenant_id = f.tenant_id and d.id = f.source_id
 left join public.procedures pr on f.source_type = 'procedure'  and pr.tenant_id = f.tenant_id and pr.id = f.source_id;
+revoke all on public.followup_queue from anon;
 grant select on public.followup_queue to authenticated;
 
 -- Daily digest: counts only (safe to push to a webhook / notification).
