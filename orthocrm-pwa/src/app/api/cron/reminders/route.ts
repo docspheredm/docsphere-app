@@ -20,10 +20,10 @@ function localParts(tz: string) {
 }
 
 /**
- * Hourly reminder engine (Vercel Cron / any scheduler):
+ * Reminder engine (Vercel Cron hourly on Pro, or daily on Hobby):
  *  - regenerates follow-ups for every tenant (overdue blood/X-ray/MRI, post-PRP
  *    check-ins, 30-day unbooked leads, snooze wake-ups)
- *  - at each tenant's local digest hour, builds the morning digest (counts only)
+ *  - once each tenant's local digest hour has passed, builds the morning digest (counts only)
  *    and optionally POSTs it to the tenant's webhook.
  * Uses the service role, always scoped to one explicit tenant per call.
  */
@@ -43,7 +43,8 @@ export async function GET(req: NextRequest) {
       created += (n as number) ?? 0;
 
       const { date, hour } = localParts(t.timezone || "UTC");
-      if (hour === t.digest_hour) {
+      // ">=" so a once-a-day cron (Vercel Hobby) still delivers; hourly runs send once per day.
+      if (hour >= t.digest_hour) {
         const { data: existing } = await admin.from("digests").select("id, delivered_at").eq("tenant_id", t.tenant_id).eq("digest_date", date).maybeSingle();
         if (!existing?.delivered_at) {
           const { data: counts, error: dErr } = await admin.rpc("build_digest", { p_tenant: t.tenant_id, p_date: date });

@@ -31,9 +31,9 @@ Gemini API (structured JSON output) · Google Sheets API (service account) · Ve
 5. **Google Sheets (optional)**: create a Google Cloud service account with the Sheets API enabled; put its
    email and private key in `GOOGLE_SA_EMAIL` / `GOOGLE_SA_PRIVATE_KEY`. Each doctor shares their sheet
    with that email as Editor and pastes the link in Settings.
-6. **Reminder engine**: deploy to Vercel — `vercel.json` schedules `/api/cron/reminders` hourly; set
-   `CRON_SECRET`. (Any scheduler that sends `Authorization: Bearer $CRON_SECRET` works.) Note: Vercel
-   Hobby only allows daily crons; on Hobby, set the schedule to the digest hour in UTC.
+6. **Reminder engine**: `vercel.json` runs `/api/cron/reminders` daily at 04:30 UTC (10:00 India, 08:30 UAE),
+   which works on Vercel Hobby; on Pro change it to hourly (`0 * * * *`) so overdue items appear sooner. Set
+   `CRON_SECRET`. (Any scheduler that sends `Authorization: Bearer $CRON_SECRET` works.)
 
 ### Install as an app
 - **Windows desktop (Edge/Chrome):** open the site → install icon in the address bar (or the in-app
