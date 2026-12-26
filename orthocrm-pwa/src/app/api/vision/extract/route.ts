@@ -71,7 +71,8 @@ export async function POST(request: NextRequest) {
     } catch (err) {
       const code = err instanceof GeminiError ? err.code : "unknown";
       console.error(`[orthocrm] vision extract failed code=${code}`);
-      extraction = normalizeExtraction({ warnings: ["AI could not read this photo — please fill in the details manually or retake it."] });
+      // The code (e.g. http_403, http_404, blocked) carries no patient data and helps support.
+      extraction = normalizeExtraction({ warnings: [`AI could not read this photo — please fill in the details manually or retake it. (code: ${code})`] });
     }
 
     await supabase.from("captures").update({ extracted: extraction, doc_type: extraction.doc_type, model }).eq("id", captureId);

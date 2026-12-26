@@ -17,7 +17,25 @@ export function geminiConfigured() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-export async function geminiJson(opts: {
+/**
+ * Calls Gemini; if the configured model is gone (404 — models get retired), retries once
+ * with GEMINI_FALLBACK_MODEL (default: Google's moving "gemini-flash-latest" alias).
+ */
+export async function geminiJson(opts: Parameters<typeof geminiJsonOnce>[0]): Promise<{ json: unknown; model: string }> {
+  try {
+    return await geminiJsonOnce(opts);
+  } catch (err) {
+    const fallback = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-latest";
+    const primary = opts.model ?? process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+    if (err instanceof GeminiError && err.code === "http_404" && fallback !== primary) {
+      console.error(`[orthocrm] gemini model unavailable, falling back code=http_404`);
+      return geminiJsonOnce({ ...opts, model: fallback });
+    }
+    throw err;
+  }
+}
+
+async function geminiJsonOnce(opts: {
   system: string;
   parts: GeminiPart[];
   responseSchema: Record<string, unknown>;
