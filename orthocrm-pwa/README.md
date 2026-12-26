@@ -40,6 +40,12 @@ Gemini API (structured JSON output) · Google Sheets API (service account) · Ve
   **Install app** button). Runs in its own window with window-controls-overlay.
 - **Android:** Chrome menu → *Install app*. **iPhone/iPad:** Safari → Share → *Add to Home Screen*.
 
+## Deployment (current)
+- Vercel project `orthocrm` (team docspheres-projects), Git-connected to `docspheredm/docsphere-app`,
+  root directory `orthocrm-pwa`, production branch `claude/orthocrm-pwa-multitenant-ml6pvn` — every push deploys.
+- Supabase project `orthocrm` (ap-south-1, Mumbai). Migrations 0001–0003 are applied.
+- Secrets (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`) live only in Vercel env vars.
+
 ## White-label / clone for another clinic group
 - Per-tenant (in-app): clinic name, theme colour, logo, phone, thresholds, templates, Sheets.
 - Per-deployment (env): `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_SHORT_NAME`, `NEXT_PUBLIC_THEME_COLOR`
