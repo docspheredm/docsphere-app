@@ -38,6 +38,23 @@ export function BrandingForm({ initial, disabled }: { initial: { name: string; t
   );
 }
 
+const TIMEZONES = [
+  ["Asia/Kolkata", "India (Asia/Kolkata)"],
+  ["Asia/Dubai", "UAE (Asia/Dubai)"],
+  ["Asia/Muscat", "Oman (Asia/Muscat)"],
+  ["Asia/Qatar", "Qatar (Asia/Qatar)"],
+  ["Asia/Bahrain", "Bahrain (Asia/Bahrain)"],
+  ["Asia/Kuwait", "Kuwait (Asia/Kuwait)"],
+  ["Asia/Riyadh", "Saudi Arabia (Asia/Riyadh)"],
+  ["Asia/Karachi", "Pakistan (Asia/Karachi)"],
+  ["Asia/Dhaka", "Bangladesh (Asia/Dhaka)"],
+  ["Asia/Colombo", "Sri Lanka (Asia/Colombo)"],
+  ["Asia/Kathmandu", "Nepal (Asia/Kathmandu)"],
+  ["Asia/Singapore", "Singapore (Asia/Singapore)"],
+  ["Europe/London", "UK (Europe/London)"],
+  ["UTC", "UTC"],
+] as const;
+
 type Thr = { blood_overdue_hours: number; imaging_overdue_days: number; mri_discussion_days: number; post_procedure_checkin_days: string; unbooked_lead_days: number; digest_hour: number; timezone: string; digest_webhook_url: string };
 
 export function ThresholdsForm({ initial, disabled }: { initial: Thr; disabled: boolean }) {
@@ -57,7 +74,14 @@ export function ThresholdsForm({ initial, disabled }: { initial: Thr; disabled: 
       <div><label className="label">Post-procedure check-ins (days)</label><input className="input" value={v.post_procedure_checkin_days} onChange={(e) => setV({ ...v, post_procedure_checkin_days: e.target.value })} placeholder="3, 14, 42" /></div>
       {num("unbooked_lead_days", "Unbooked procedure lead after", "days")}
       {num("digest_hour", "Morning digest hour (0–23)", "h")}
-      <div><label className="label">Time zone</label><input className="input" value={v.timezone} onChange={(e) => setV({ ...v, timezone: e.target.value })} placeholder="Asia/Kolkata" /></div>
+      <div>
+        <label className="label">Time zone</label>
+        <select className="input" value={v.timezone} onChange={(e) => setV({ ...v, timezone: e.target.value })}>
+          {(TIMEZONES.some(([z]) => z === v.timezone) ? TIMEZONES : [[v.timezone, v.timezone] as const, ...TIMEZONES]).map(([z, l]) => (
+            <option key={z} value={z}>{l}</option>
+          ))}
+        </select>
+      </div>
       <div className="sm:col-span-2"><label className="label">Digest webhook (optional, counts only)</label><input className="input" value={v.digest_webhook_url} onChange={(e) => setV({ ...v, digest_webhook_url: e.target.value })} placeholder="https://hooks…" /></div>
       <div className="flex items-center gap-3 sm:col-span-3">
         <button
