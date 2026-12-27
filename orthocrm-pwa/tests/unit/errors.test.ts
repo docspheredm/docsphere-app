@@ -17,3 +17,12 @@ describe("safeError", () => {
     expect(safeError(new Error("duplicate key Ramesh"), "t").message).toBe("Something went wrong. Please try again.");
   });
 });
+
+describe("blank age", () => {
+  it("is stored as blank, not 0", () => {
+    const age = z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().int().min(0).max(130).optional());
+    expect(age.parse("")).toBeUndefined();
+    expect(age.parse("45")).toBe(45);
+    expect(() => age.parse("999")).toThrow();
+  });
+});

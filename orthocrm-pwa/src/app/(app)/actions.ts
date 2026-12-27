@@ -268,7 +268,8 @@ const PatientSchema = z.object({
   full_name: z.string().trim().min(1).max(200),
   clinic_patient_id: z.string().trim().max(60).optional().transform((s) => s || null),
   phone: z.string().trim().max(30).optional().transform((s) => s || null),
-  age_years: z.coerce.number().int().min(0).max(130).optional().or(z.literal("").transform(() => undefined)),
+  // Blank stays blank (z.coerce would turn "" into 0).
+  age_years: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().int().min(0).max(130).optional()),
   sex: z.enum(["M", "F", "O", "U"]).optional().or(z.literal("").transform(() => undefined)),
   referral_source: z.string().trim().max(120).optional().transform((s) => s || null),
   log_visit: z.enum(["none", "new", "follow_up"]).default("new"),
@@ -618,10 +619,21 @@ const PatientField = z.discriminatedUnion("field", [
   z.object({ id: uuid, field: z.literal("sex"), value: z.enum(["", "M", "F", "O", "U"]).transform((s) => s || null) }),
 ]);
 
+const FIELD_HELP: Record<string, string> = {
+  full_name: "Name can't be empty.",
+  clinic_patient_id: "UHID must be 60 characters or fewer.",
+  phone: "Phone must be 30 characters or fewer.",
+  referral_source: "Referral must be 120 characters or fewer.",
+  age_years: "Age must be a whole number from 0 to 130.",
+  sex: "Choose M, F or Other.",
+};
+
 export async function updatePatientField(input: z.input<typeof PatientField>): Promise<ActionResult> {
   try {
     const ctx = await requireContext();
-    const v = PatientField.parse(input);
+    const parsed = PatientField.safeParse(input);
+    if (!parsed.success) throw new UserFacingError(FIELD_HELP[String(input?.field)] ?? "Please check the value.");
+    const v = parsed.data;
     const res = await ctx.supabase.from("patients").update({ [v.field]: v.value }).eq("id", v.id);
     if (res.error?.code === "23505") throw new UserFacingError("Another patient already has that UHID.");
     ok(res);

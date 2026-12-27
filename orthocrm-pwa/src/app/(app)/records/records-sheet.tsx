@@ -186,7 +186,7 @@ export function RecordsSheet({ rows: initial }: { rows: SheetRow[] }) {
                   return (
                     <td
                       key={c.key}
-                      className={`border-b border-slate-100 px-3 py-1.5 align-middle ${c.editor ? "cursor-text" : ""} ${c.width ?? ""}`}
+                      className={`whitespace-nowrap border-b border-slate-100 px-3 py-1.5 align-middle ${c.editor ? "cursor-text" : ""} ${c.width ?? ""}`}
                       onClick={() => c.editor && !isEditing && setEditing({ id: r.id, key: c.key, value: String(r[c.key] ?? "") })}
                     >
                       {isEditing ? (
