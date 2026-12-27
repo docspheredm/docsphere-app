@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, ImagePlus, Loader2, Plus, Trash2, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { DOC_TYPES, DOC_TYPE_LABEL, type Extraction } from "@/lib/vision/schema";
+import { Camera, ImagePlus, Loader2, Plus, Trash2, AlertTriangle, CheckCircle2, FileText } from "lucide-react";
+import { DOC_TYPES, DOC_TYPE_LABEL, REPORT_TYPES, SCAN_IMAGE_TYPES, type Extraction } from "@/lib/vision/schema";
 import { discardCapture, saveCapture } from "../actions";
 
 type Candidate = { id: string; full_name: string; clinic_patient_id: string | null; phone: string | null; age_years: number | null; sex: string | null };
@@ -29,6 +29,8 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
   const fileRef = useRef<HTMLInputElement>(null);
   const [stage, setStage] = useState<Stage>("pick");
   const [preview, setPreview] = useState<string | null>(null);
+  const [isPdf, setIsPdf] = useState(false);
+  const [showReferrer, setShowReferrer] = useState(false);
   const [captureId, setCaptureId] = useState<string | null>(null);
   const [x, setX] = useState<Extraction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,16 +48,18 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
     if (!f) return;
     setError(null);
     setPreview(URL.createObjectURL(f));
+    setIsPdf(f.type === "application/pdf");
     setStage("extracting");
     try {
       const blob = await downscale(f);
       const fd = new FormData();
-      fd.append("file", blob, f.name.replace(/\.\w+$/, "") + (blob.type === "image/jpeg" ? ".jpg" : ""));
+      fd.append("file", blob, blob.type === "application/pdf" ? "document.pdf" : "photo" + (blob.type === "image/jpeg" ? ".jpg" : ""));
       const res = await fetch("/api/vision/extract", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
       setCaptureId(data.captureId);
       setX(data.extraction);
+      setShowReferrer(Boolean(data.extraction.referring_doctor?.name));
       setVisitType(data.extraction.doc_type === "registration_sticker" ? "new" : "none");
       setStage("review");
       void findPatients(data.extraction);
@@ -135,7 +139,7 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
         )}
         {stage === "extracting" ? (
           <div className="flex flex-col items-center gap-3 py-10 text-slate-600">
-            {preview && <img src={preview} alt="" className="max-h-60 rounded-lg object-contain" />}
+            {preview && (isPdf ? <FileText size={48} className="text-slate-400" /> : <img src={preview} alt="" className="max-h-60 rounded-lg object-contain" />)}
             <Loader2 className="animate-spin" /> Reading document…
           </div>
         ) : (
@@ -144,12 +148,12 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
               <Camera /> Take photo
             </button>
             <button onClick={() => fileRef.current?.click()} className="btn-ghost py-8 text-base">
-              <ImagePlus /> Upload image
+              <ImagePlus /> Upload image or PDF
             </button>
           </div>
         )}
         <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         {error && <p className="text-sm text-red-600">{error}</p>}
       </div>
     );
@@ -174,12 +178,19 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
   }
 
   if (!x) return null;
-  const isReport = ["blood_report", "xray_report", "mri_report"].includes(x.doc_type);
+  const isScan = SCAN_IMAGE_TYPES.includes(x.doc_type);
+  const isReport = REPORT_TYPES.includes(x.doc_type) || isScan;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       <div className="space-y-3">
-        {preview && <img src={preview} alt="Captured document" className="w-full rounded-xl border border-slate-200 bg-white object-contain lg:sticky lg:top-4" />}
+        {preview && (isPdf ? (
+          <object data={preview} type="application/pdf" className="h-[70dvh] w-full rounded-xl border border-slate-200 bg-white lg:sticky lg:top-4">
+            <a href={preview} target="_blank" rel="noreferrer" className="btn-ghost w-full"><FileText size={16} /> Open the PDF</a>
+          </object>
+        ) : (
+          <img src={preview} alt="Captured document" className="w-full rounded-xl border border-slate-200 bg-white object-contain lg:sticky lg:top-4" />
+        ))}
       </div>
 
       <div className="space-y-4">
@@ -293,7 +304,13 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
               </div>
             )}
 
-            {(x.doc_type === "mri_report" || x.doc_type === "xray_report" || x.imaging_findings.length > 0) && (
+            {isScan && (
+              <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+                Scan image: patient and study details are read from the text on the image. The AI does not interpret the scan itself; capture the written report separately when it arrives.
+              </p>
+            )}
+
+            {!isScan && (x.doc_type === "mri_report" || x.doc_type === "xray_report" || x.doc_type === "ct_report" || x.imaging_findings.length > 0) && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Imaging findings</h3>
                 {x.imaging_findings.map((f, i) => (
@@ -311,16 +328,37 @@ export function CaptureFlow({ aiEnabled, sheetsActive }: { aiEnabled: boolean; s
               </div>
             )}
 
-            <div>
-              <label className="label">Impression</label>
-              <textarea className="input min-h-20" value={x.impression ?? ""} onChange={(e) => upd((d) => { d.impression = e.target.value || null; })} />
-            </div>
+            {!isScan && (
+              <div>
+                <label className="label">Impression</label>
+                <textarea className="input min-h-20" value={x.impression ?? ""} onChange={(e) => upd((d) => { d.impression = e.target.value || null; })} />
+              </div>
+            )}
           </section>
         )}
 
-        {x.doc_type === "handwritten_note" && (
+        <section className="card space-y-3">
+          <label className="flex items-center gap-2 font-semibold">
+            <input type="checkbox" checked={showReferrer} onChange={(e) => setShowReferrer(e.target.checked)} />
+            Referred by another doctor
+          </label>
+          {showReferrer && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Referring doctor" value={x.referring_doctor.name} onChange={(v) => upd((d) => { d.referring_doctor.name = v; })} />
+              <Field label="Their hospital / clinic" value={x.referring_doctor.clinic} onChange={(v) => upd((d) => { d.referring_doctor.clinic = v; })} />
+              <Field label="Their phone" value={x.referring_doctor.phone} onChange={(v) => upd((d) => { d.referring_doctor.phone = v; })} />
+              <Field label="Specialty" value={x.referring_doctor.specialty} onChange={(v) => upd((d) => { d.referring_doctor.specialty = v; })} />
+              <div className="sm:col-span-2">
+                <label className="label">Reason for referral / notes</label>
+                <textarea className="input min-h-16" value={x.referring_doctor.reason ?? ""} onChange={(e) => upd((d) => { d.referring_doctor.reason = e.target.value || null; })} />
+              </div>
+            </div>
+          )}
+        </section>
+
+        {(x.doc_type === "handwritten_note" || x.doc_type === "referral_letter") && (
           <section className="card space-y-3">
-            <h2 className="font-semibold">Note</h2>
+            <h2 className="font-semibold">{x.doc_type === "referral_letter" ? "Letter text" : "Note"}</h2>
             <textarea className="input min-h-28" value={x.handwritten_text ?? ""} onChange={(e) => upd((d) => { d.handwritten_text = e.target.value || null; })} />
             <div>
               <span className="label">Tests ordered (starts overdue tracking)</span>

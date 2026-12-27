@@ -6,6 +6,7 @@ export type Tenant = {
   theme_color: string;
   logo_url: string | null;
   clinic_phone: string | null;
+  kind: "individual" | "clinic";
 };
 
 export type TenantSettings = {

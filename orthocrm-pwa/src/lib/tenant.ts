@@ -24,7 +24,7 @@ export const requireContext = cache(async () => {
 
   const { data: memberships } = await supabase
     .from("memberships")
-    .select("tenant_id, role, display_name, tenants(id, name, theme_color, logo_url, clinic_phone)")
+    .select("tenant_id, role, display_name, tenants(id, name, theme_color, logo_url, clinic_phone, kind)")
     .eq("user_id", auth.user.id);
 
   if (!memberships || memberships.length === 0) redirect("/onboarding");
@@ -54,6 +54,11 @@ export const requireContext = cache(async () => {
 });
 
 export type AppContext = Awaited<ReturnType<typeof requireContext>>;
+
+/** Wording: a solo surgeon has a "practice", a team has a "clinic". */
+export function noun(t: { kind?: string }) {
+  return t.kind === "individual" ? "practice" : "clinic";
+}
 
 export function canSignOff(role: Role) {
   return role === "owner" || role === "clinician";

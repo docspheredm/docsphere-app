@@ -12,7 +12,7 @@ export default async function CapturePage() {
       <div>
         <h1 className="text-2xl font-semibold">Photo capture &amp; triage</h1>
         <p className="text-sm text-slate-500">
-          Snap a registration sticker, handwritten note, blood, X-ray or MRI report. AI drafts the data; you review before anything is saved.
+          Snap or upload a registration sticker, referral letter, handwritten note, blood / X-ray / MRI / CT report, or the scan image itself (photo or PDF). AI drafts the details; you confirm before anything is saved.
         </p>
       </div>
       <CaptureFlow

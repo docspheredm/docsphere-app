@@ -1,15 +1,12 @@
-import { requireContext } from "@/lib/tenant";
+import { noun, requireContext } from "@/lib/tenant";
+import { timezoneGroups } from "@/lib/timezones";
 import { sheetsConfigured } from "@/lib/sheets";
 import { DEFAULT_TEMPLATES, FOLLOWUP_LABEL } from "@/lib/templates";
 import { BrandingForm, InviteForm, SheetsForm, TemplatesForm, ThresholdsForm } from "./forms";
 
 export const metadata = { title: "Settings" };
 
-// Computed on the server so the server-rendered list and the browser's list always match.
-const ALL_TIMEZONES = (() => {
-  const zones = Intl.supportedValuesOf("timeZone");
-  return zones.includes("UTC") ? zones : [...zones, "UTC"];
-})();
+
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const ctx = await requireContext();
@@ -17,20 +14,22 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const isOwner = ctx.role === "owner";
   const { data: members } = await ctx.supabase.from("memberships").select("user_id, role, display_name").eq("tenant_id", ctx.tenant.id);
   const s = ctx.settings;
+  const n = noun(ctx.tenant);
+  const N = n[0].toUpperCase() + n.slice(1);
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Clinic settings</h1>
-      {welcome && <p className="card border-teal-200 bg-teal-50 text-sm text-teal-900">Your clinic is ready. Set your branding and reminder thresholds below, then start capturing.</p>}
-      {!isOwner && <p className="card text-sm text-slate-600">Only the clinic owner can change settings. You&apos;re viewing them read-only.</p>}
+      <h1 className="text-2xl font-semibold">{N} settings</h1>
+      {welcome && <p className="card border-teal-200 bg-teal-50 text-sm text-teal-900">Your {n} is ready. Pick your time zone and reminder thresholds below, then start capturing.</p>}
+      {!isOwner && <p className="card text-sm text-slate-600">Only the {n} owner can change settings. You&apos;re viewing them read-only.</p>}
 
-      <Section title="Branding (white-label)" desc="Shown in the app header for everyone in this clinic.">
-        <BrandingForm disabled={!isOwner} initial={{ name: ctx.tenant.name, theme_color: ctx.tenant.theme_color, logo_url: ctx.tenant.logo_url ?? "", clinic_phone: ctx.tenant.clinic_phone ?? "" }} />
+      <Section title="Branding (white-label)" desc={`Shown in the app header${n === "clinic" ? " for everyone in this clinic" : ""}.`}>
+        <BrandingForm noun={N} disabled={!isOwner} initial={{ name: ctx.tenant.name, theme_color: ctx.tenant.theme_color, logo_url: ctx.tenant.logo_url ?? "", clinic_phone: ctx.tenant.clinic_phone ?? "" }} />
       </Section>
 
       <Section title="Reminder thresholds" desc="Drives the follow-up queue and the daily morning digest.">
         <ThresholdsForm
-          timezones={ALL_TIMEZONES}
+          timezones={timezoneGroups()}
           disabled={!isOwner}
           initial={{
             blood_overdue_hours: s.blood_overdue_hours,
@@ -70,7 +69,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         />
       </Section>
 
-      <Section title="Team" desc="Owners manage settings; clinicians can sign off care plans; staff capture and follow up.">
+      <Section title={n === "clinic" ? "Team" : "Colleagues (optional)"} desc={n === "clinic" ? "Owners manage settings; clinicians can sign off care plans; staff capture and follow up." : "Working solo? Skip this. You can invite an assistant or colleague any time; they see only this practice's patients."}>
         <ul className="mb-3 divide-y divide-slate-100 text-sm">
           {(members ?? []).map((m) => (
             <li key={m.user_id} className="flex justify-between py-2">

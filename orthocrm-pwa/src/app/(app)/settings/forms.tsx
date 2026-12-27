@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import type { FollowupKind } from "@/lib/types";
+import type { TzGroup } from "@/lib/timezones";
 import { inviteMember, updateBranding, updateSheets, updateTemplates, updateThresholds, type ActionResult } from "../actions";
 
 function useSubmit() {
@@ -15,13 +16,13 @@ function useSubmit() {
   return { pending, run, Status };
 }
 
-export function BrandingForm({ initial, disabled }: { initial: { name: string; theme_color: string; logo_url: string; clinic_phone: string }; disabled: boolean }) {
+export function BrandingForm({ initial, disabled, noun = "Clinic" }: { initial: { name: string; theme_color: string; logo_url: string; clinic_phone: string }; disabled: boolean; noun?: string }) {
   const [v, setV] = useState(initial);
   const { pending, run, Status } = useSubmit();
   return (
     <fieldset disabled={disabled} className="grid gap-3 sm:grid-cols-2">
-      <div><label className="label">Clinic name</label><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
-      <div><label className="label">Clinic phone (used in messages)</label><input className="input" value={v.clinic_phone} onChange={(e) => setV({ ...v, clinic_phone: e.target.value })} /></div>
+      <div><label className="label">{noun} name</label><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
+      <div><label className="label">{noun} phone (used in messages)</label><input className="input" value={v.clinic_phone} onChange={(e) => setV({ ...v, clinic_phone: e.target.value })} /></div>
       <div>
         <label className="label">Theme colour</label>
         <div className="flex gap-2">
@@ -38,20 +39,11 @@ export function BrandingForm({ initial, disabled }: { initial: { name: string; t
   );
 }
 
-/** Pinned at the top of the list; every other IANA zone follows. */
-const PINNED_TIMEZONES: [string, string][] = [
-  ["Asia/Kolkata", "India — Asia/Kolkata"],
-  ["Asia/Dubai", "UAE — Asia/Dubai"],
-  ["Asia/Muscat", "Oman — Asia/Muscat"],
-  ["Asia/Qatar", "Qatar — Asia/Qatar"],
-  ["Asia/Bahrain", "Bahrain — Asia/Bahrain"],
-  ["Asia/Kuwait", "Kuwait — Asia/Kuwait"],
-  ["Asia/Riyadh", "Saudi Arabia — Asia/Riyadh"],
-];
+
 
 type Thr = { blood_overdue_hours: number; imaging_overdue_days: number; mri_discussion_days: number; post_procedure_checkin_days: string; unbooked_lead_days: number; digest_hour: number; timezone: string; digest_webhook_url: string };
 
-export function ThresholdsForm({ initial, disabled, timezones }: { initial: Thr; disabled: boolean; timezones: string[] }) {
+export function ThresholdsForm({ initial, disabled, timezones }: { initial: Thr; disabled: boolean; timezones: TzGroup[] }) {
   const [v, setV] = useState(initial);
   const { pending, run, Status } = useSubmit();
   const num = (k: keyof Thr, label: string, suffix: string) => (
@@ -71,12 +63,11 @@ export function ThresholdsForm({ initial, disabled, timezones }: { initial: Thr;
       <div>
         <label className="label">Time zone</label>
         <select className="input" value={v.timezone} onChange={(e) => setV({ ...v, timezone: e.target.value })}>
-          <optgroup label="India & Gulf">
-            {PINNED_TIMEZONES.map(([z, l]) => <option key={z} value={z}>{l}</option>)}
-          </optgroup>
-          <optgroup label="All time zones">
-            {timezones.filter((z) => !PINNED_TIMEZONES.some(([p]) => p === z)).map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
-          </optgroup>
+          {timezones.map((g) => (
+            <optgroup key={g.region} label={g.region}>
+              {g.zones.map((z) => <option key={z.zone} value={z.zone}>{z.label}</option>)}
+            </optgroup>
+          ))}
         </select>
       </div>
       <div className="sm:col-span-2"><label className="label">Digest webhook (optional, counts only)</label><input className="input" value={v.digest_webhook_url} onChange={(e) => setV({ ...v, digest_webhook_url: e.target.value })} placeholder="https://hooks…" /></div>

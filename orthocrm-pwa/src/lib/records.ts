@@ -16,11 +16,14 @@ export type SheetRow = {
   last_procedure: string | null;
   last_procedure_status: string | null;
   open_followups: number;
+  referring_doctor_name: string | null;
+  referring_doctor_clinic: string | null;
 };
 
 export const SHEET_COLUMNS = [
   "full_name", "clinic_patient_id", "phone", "age_years", "sex", "referral_source",
   "last_visit", "visit_count", "last_test", "last_test_status", "last_test_region",
-  "last_procedure", "last_procedure_status", "open_followups", "created_at",
+  "last_procedure", "last_procedure_status", "open_followups",
+  "referring_doctor_name", "referring_doctor_clinic", "created_at",
 ] as const;
 export const SHEET_SELECT = ["id", ...SHEET_COLUMNS].join(", ");

@@ -8,23 +8,48 @@ import { z } from "zod";
 export const DOC_TYPES = [
   "registration_sticker",
   "handwritten_note",
+  "referral_letter",
   "blood_report",
   "xray_report",
   "mri_report",
+  "ct_report",
+  "xray_image",
+  "mri_image",
+  "ct_image",
   "other",
 ] as const;
+
+/** Photos/screenshots of the scan itself (film, monitor, viewer) rather than a written report. */
+export const SCAN_IMAGE_TYPES: DocType[] = ["xray_image", "mri_image", "ct_image"];
+export const REPORT_TYPES: DocType[] = ["blood_report", "xray_report", "mri_report", "ct_report"];
 export type DocType = (typeof DOC_TYPES)[number];
 
 export const DOC_TYPE_LABEL: Record<DocType, string> = {
   registration_sticker: "Registration sticker",
   handwritten_note: "Handwritten note",
+  referral_letter: "Referral letter",
   blood_report: "Blood report",
   xray_report: "X-ray report",
   mri_report: "MRI report",
+  ct_report: "CT report",
+  xray_image: "X-ray image",
+  mri_image: "MRI image",
+  ct_image: "CT scan image",
   other: "Other document",
 };
 
 const nullableStr = z.string().trim().max(2000).nullable().catch(null);
+
+export const ReferringDoctorSchema = z
+  .object({
+    name: nullableStr,
+    clinic: nullableStr,
+    phone: nullableStr,
+    specialty: nullableStr,
+    reason: nullableStr,
+  })
+  .catch({ name: null, clinic: null, phone: null, specialty: null, reason: null });
+export type ReferringDoctor = z.infer<typeof ReferringDoctorSchema>;
 
 export const BloodResultSchema = z.object({
   test: z.string().trim().min(1).max(200),
@@ -64,6 +89,7 @@ export const ExtractionSchema = z.object({
       laterality: z.enum(["left", "right", "bilateral", "na"]).nullable().catch(null),
     })
     .catch({ report_date: null, facility: null, modality: null, body_region: null, laterality: null }),
+  referring_doctor: ReferringDoctorSchema.default({ name: null, clinic: null, phone: null, specialty: null, reason: null }),
   blood_results: z.array(BloodResultSchema).max(100).catch([]),
   imaging_findings: z.array(ImagingFindingSchema).max(50).catch([]),
   impression: nullableStr,
@@ -81,12 +107,22 @@ export function normalizeExtraction(raw: unknown): Extraction {
   }
   // Infer modality from doc type when the model left it blank.
   if (!parsed.report.modality) {
+    const t = parsed.doc_type;
     parsed.report.modality =
-      parsed.doc_type === "blood_report" ? "blood"
-      : parsed.doc_type === "xray_report" ? "xray"
-      : parsed.doc_type === "mri_report" ? "mri"
+      t === "blood_report" ? "blood"
+      : t === "xray_report" || t === "xray_image" ? "xray"
+      : t === "mri_report" || t === "mri_image" ? "mri"
+      : t === "ct_report" || t === "ct_image" ? "ct"
       : null;
   }
+  // A scan image carries no written findings: never keep model-invented ones.
+  if (SCAN_IMAGE_TYPES.includes(parsed.doc_type)) {
+    parsed.imaging_findings = [];
+    parsed.impression = null;
+  }
+  // "Dr X" written as referral source also names the referring doctor.
+  const ref = parsed.patient.referral_source;
+  if (!parsed.referring_doctor.name && ref && /^(dr\.?|doctor)\s/i.test(ref)) parsed.referring_doctor.name = ref;
   return parsed;
 }
 
@@ -106,7 +142,18 @@ export const GEMINI_EXTRACTION_SCHEMA = {
         sex: { type: "STRING", enum: ["M", "F", "O", "U"], nullable: true },
         dob: S("YYYY-MM-DD"),
         phone: S(),
-        referral_source: S("Referred by / source, if written"),
+        referral_source: S("How the patient came: e.g. 'Dr Rao', 'Google', 'walk-in', if written"),
+      },
+    },
+    referring_doctor: {
+      type: "OBJECT",
+      description: "The doctor who referred the patient, if the document names one (e.g. 'Ref by Dr X', referral letter author)",
+      properties: {
+        name: S("referring doctor's name as written, e.g. Dr A. Kumar"),
+        clinic: S("their hospital / clinic"),
+        phone: S("their phone"),
+        specialty: S("their specialty if stated"),
+        reason: S("reason for referral, verbatim, if a referral letter"),
       },
     },
     report: {
@@ -150,16 +197,19 @@ export const GEMINI_EXTRACTION_SCHEMA = {
     handwritten_text: S("transcription of handwriting, if any"),
     warnings: { type: "ARRAY", items: { type: "STRING" }, description: "illegible parts, ambiguity" },
   },
-  required: ["doc_type", "confidence", "patient", "report", "blood_results", "imaging_findings", "warnings"],
+  required: ["doc_type", "confidence", "patient", "referring_doctor", "report", "blood_results", "imaging_findings", "warnings"],
 } as const;
 
 export const EXTRACTION_SYSTEM_PROMPT = `You are a meticulous medical-records data-entry assistant for an orthopaedic and regenerative-medicine clinic.
-You receive ONE photo of a document: a patient registration sticker, a handwritten clinical note, a blood/lab report, an X-ray report, or an MRI report.
+You receive ONE photo or PDF: a patient registration sticker, a handwritten clinical note, a referral letter, a blood/lab report, an X-ray / MRI / CT report, or an image of the scan itself (an X-ray film, an MRI or CT image on a film, monitor or viewer screenshot).
 Tasks:
 1. Classify doc_type.
 2. Extract ONLY information that is visibly present. Copy values verbatim (numbers, units, grades). Never guess, infer, or invent values; use null or empty arrays when absent or unreadable, and add a short note to "warnings".
 3. Dates as YYYY-MM-DD (assume DD/MM/YYYY ordering when ambiguous and add a warning).
 4. For blood reports, list every test row with its flag relative to the printed reference range.
 5. For imaging reports, list each finding per structure with the grade exactly as written; put the report's impression/conclusion in "impression".
-6. Do NOT provide diagnoses, interpretations, treatment advice, or opinions. You are transcribing, not diagnosing.
-7. Set confidence lower when the photo is blurred, cropped, or handwriting is hard to read.`;
+6. For a scan IMAGE (xray_image / mri_image / ct_image): read only the printed text overlays — patient name, ID, age/sex, study date, centre, body part, side — and set modality. Leave imaging_findings empty and impression null: do not describe or interpret the image.
+7. If the document names a referring doctor ("Ref by Dr …", "Referred by", referral letter author), fill referring_doctor.
+8. A PDF may have several pages: read all of them.
+9. Do NOT provide diagnoses, interpretations, treatment advice, or opinions. You are transcribing, not diagnosing.
+10. Set confidence lower when the photo is blurred, cropped, or handwriting is hard to read.`;

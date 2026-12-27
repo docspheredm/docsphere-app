@@ -11,7 +11,7 @@ export default function LoginPage() {
         <div className="text-center space-y-2">
           <img src="/icons/icon-192.png" alt="" width={64} height={64} className="mx-auto rounded-2xl" />
           <h1 className="text-2xl font-semibold">{name}</h1>
-          <p className="text-sm text-slate-500">Orthopaedic &amp; regenerative medicine CRM</p>
+          <p className="text-sm text-slate-500">Your follow-up assistant — for individual surgeons and clinics</p>
         </div>
         {isConfigured() ? (
           <LoginForm />

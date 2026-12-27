@@ -43,6 +43,15 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
+      {p.referring_doctor_name && (
+        <div className="card text-sm">
+          <span className="label">Referred by</span>
+          <p className="font-medium">{p.referring_doctor_name}{p.referring_doctor_specialty && <span className="font-normal text-slate-500"> · {p.referring_doctor_specialty}</span>}</p>
+          <p className="text-slate-600">{[p.referring_doctor_clinic, p.referring_doctor_phone].filter(Boolean).join(" · ")}</p>
+          {p.referring_doctor_notes && <p className="mt-1 whitespace-pre-wrap text-slate-700">{p.referring_doctor_notes}</p>}
+        </div>
+      )}
+
       {(followups.data ?? []).length > 0 && (
         <div className="card border-amber-200 bg-amber-50">
           <h2 className="mb-2 text-sm font-semibold text-amber-900">Open follow-ups</h2>

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireContext, TENANT_COOKIE, canSignOff } from "@/lib/tenant";
 import { safeError, UserFacingError } from "@/lib/errors";
-import { ExtractionSchema, type Extraction } from "@/lib/vision/schema";
+import { ExtractionSchema, REPORT_TYPES, SCAN_IMAGE_TYPES, type Extraction } from "@/lib/vision/schema";
 import { appendRow, buildSheetRow, ensureHeader, sheetsConfigured, SHEET_HEADERS } from "@/lib/sheets";
 import { ClinicalContextSchema, suggestCarePlan, type Finding } from "@/lib/care-planner/rules";
 import { addAiNotes, carePlannerAiEnabled } from "@/lib/care-planner/ai";
@@ -75,7 +75,11 @@ export async function saveCapture(input: z.input<typeof SaveCaptureSchema>): Pro
       if (!v.existing_patient_id) throw new UserFacingError("Choose a patient.");
       patientId = v.existing_patient_id;
       const existing = check(
-        await db.from("patients").select("id, phone, dob, age_years, sex, clinic_patient_id, referral_source").eq("id", patientId).single(),
+        await db
+          .from("patients")
+          .select("id, phone, dob, age_years, sex, clinic_patient_id, referral_source, referring_doctor_name, referring_doctor_clinic, referring_doctor_phone, referring_doctor_specialty, referring_doctor_notes")
+          .eq("id", patientId)
+          .single(),
       );
       // Fill only blanks; never overwrite clinician-entered data from OCR.
       const patch: Record<string, unknown> = {};
@@ -85,6 +89,12 @@ export async function saveCapture(input: z.input<typeof SaveCaptureSchema>): Pro
       if (!existing.sex && e.patient.sex) patch.sex = e.patient.sex;
       if (!existing.clinic_patient_id && e.patient.clinic_patient_id) patch.clinic_patient_id = e.patient.clinic_patient_id;
       if (!existing.referral_source && e.patient.referral_source) patch.referral_source = e.patient.referral_source;
+      const rd = e.referring_doctor;
+      if (!existing.referring_doctor_name && rd.name) patch.referring_doctor_name = rd.name;
+      if (!existing.referring_doctor_clinic && rd.clinic) patch.referring_doctor_clinic = rd.clinic;
+      if (!existing.referring_doctor_phone && rd.phone) patch.referring_doctor_phone = rd.phone;
+      if (!existing.referring_doctor_specialty && rd.specialty) patch.referring_doctor_specialty = rd.specialty;
+      if (!existing.referring_doctor_notes && rd.reason) patch.referring_doctor_notes = rd.reason;
       if (Object.keys(patch).length) ok(await db.from("patients").update(patch).eq("id", patientId));
     } else {
       if (!e.patient.full_name) throw new UserFacingError("Patient name is required.");
@@ -98,7 +108,12 @@ export async function saveCapture(input: z.input<typeof SaveCaptureSchema>): Pro
           dob: e.patient.dob,
           age_years: e.patient.age_years,
           sex: e.patient.sex,
-          referral_source: e.patient.referral_source,
+          referral_source: e.patient.referral_source ?? (e.referring_doctor.name ? "Doctor referral" : null),
+          referring_doctor_name: e.referring_doctor.name,
+          referring_doctor_clinic: e.referring_doctor.clinic,
+          referring_doctor_phone: e.referring_doctor.phone,
+          referring_doctor_specialty: e.referring_doctor.specialty,
+          referring_doctor_notes: e.referring_doctor.reason,
         })
         .select("id")
         .single();
@@ -115,9 +130,16 @@ export async function saveCapture(input: z.input<typeof SaveCaptureSchema>): Pro
 
     // 3. Diagnostic report received → close a matching open order, else log a new received report.
     const modality = e.report.modality;
-    const isReport = ["blood_report", "xray_report", "mri_report"].includes(e.doc_type) || (e.doc_type === "other" && modality && modality !== "other");
+    const isScanImage = SCAN_IMAGE_TYPES.includes(e.doc_type);
+    const isReport = REPORT_TYPES.includes(e.doc_type) || isScanImage || (e.doc_type === "other" && modality && modality !== "other");
     if (isReport && modality) {
-      const findings = { blood_results: e.blood_results, imaging_findings: e.imaging_findings, report_date: e.report.report_date, facility: e.report.facility };
+      const findings = {
+        blood_results: e.blood_results,
+        imaging_findings: e.imaging_findings,
+        report_date: e.report.report_date,
+        facility: e.report.facility,
+        ...(isScanImage ? { image_only: true } : {}), // the written report may still be pending
+      };
       const open = check(
         await db
           .from("diagnostics")
@@ -159,7 +181,7 @@ export async function saveCapture(input: z.input<typeof SaveCaptureSchema>): Pro
         ),
       );
     }
-    if (e.doc_type === "handwritten_note" && e.handwritten_text) {
+    if ((e.doc_type === "handwritten_note" || e.doc_type === "referral_letter") && e.handwritten_text) {
       const p = check(await db.from("patients").select("notes").eq("id", patientId).single());
       const stamp = new Date().toISOString().slice(0, 10);
       const notes = [p.notes, `[${stamp}] ${e.handwritten_text}`].filter(Boolean).join("\n").slice(-20000);
@@ -272,6 +294,11 @@ const PatientSchema = z.object({
   age_years: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().int().min(0).max(130).optional()),
   sex: z.enum(["M", "F", "O", "U"]).optional().or(z.literal("").transform(() => undefined)),
   referral_source: z.string().trim().max(120).optional().transform((s) => s || null),
+  referring_doctor_name: z.string().trim().max(200).optional().transform((s) => s || null),
+  referring_doctor_clinic: z.string().trim().max(200).optional().transform((s) => s || null),
+  referring_doctor_phone: z.string().trim().max(40).optional().transform((s) => s || null),
+  referring_doctor_specialty: z.string().trim().max(120).optional().transform((s) => s || null),
+  referring_doctor_notes: z.string().trim().max(2000).optional().transform((s) => s || null),
   log_visit: z.enum(["none", "new", "follow_up"]).default("new"),
 });
 
@@ -603,6 +630,11 @@ const PatientField = z.discriminatedUnion("field", [
   z.object({ id: uuid, field: z.literal("clinic_patient_id"), value: z.string().trim().max(60).transform((s) => s || null) }),
   z.object({ id: uuid, field: z.literal("phone"), value: z.string().trim().max(30).transform((s) => s || null) }),
   z.object({ id: uuid, field: z.literal("referral_source"), value: z.string().trim().max(120).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referring_doctor_name"), value: z.string().trim().max(200).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referring_doctor_clinic"), value: z.string().trim().max(200).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referring_doctor_phone"), value: z.string().trim().max(40).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referring_doctor_specialty"), value: z.string().trim().max(120).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referring_doctor_notes"), value: z.string().trim().max(2000).transform((s) => s || null) }),
   z.object({
     id: uuid,
     field: z.literal("age_years"),
@@ -624,6 +656,11 @@ const FIELD_HELP: Record<string, string> = {
   clinic_patient_id: "UHID must be 60 characters or fewer.",
   phone: "Phone must be 30 characters or fewer.",
   referral_source: "Referral must be 120 characters or fewer.",
+  referring_doctor_name: "Referring doctor name must be 200 characters or fewer.",
+  referring_doctor_clinic: "Clinic must be 200 characters or fewer.",
+  referring_doctor_phone: "Phone must be 40 characters or fewer.",
+  referring_doctor_specialty: "Specialty must be 120 characters or fewer.",
+  referring_doctor_notes: "Notes must be 2000 characters or fewer.",
   age_years: "Age must be a whole number from 0 to 130.",
   sex: "Choose M, F or Other.",
 };

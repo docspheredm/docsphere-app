@@ -40,6 +40,24 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   });
   const maxDay = Math.max(1, ...series.map((d) => d.total));
   const maxRef = Math.max(1, ...s.referral_sources.map((r) => r.count));
+
+  // Top referring doctors: new patients added in this range, by who referred them.
+  const { data: referred } = await ctx.supabase
+    .from("patients")
+    .select("referring_doctor_name")
+    .eq("tenant_id", ctx.tenant.id)
+    .is("deleted_at", null)
+    .not("referring_doctor_name", "is", null)
+    .gte("created_at", `${isoDate(from)}T00:00:00Z`)
+    .lte("created_at", `${isoDate(to)}T23:59:59Z`)
+    .limit(5000);
+  const refCounts = new Map<string, number>();
+  for (const r of referred ?? []) {
+    const k = String(r.referring_doctor_name).trim();
+    if (k) refCounts.set(k, (refCounts.get(k) ?? 0) + 1);
+  }
+  const topReferrers = [...refCounts].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const maxReferrer = Math.max(1, ...topReferrers.map(([, n]) => n));
   const mri = s.mri_conversion;
 
   return (
@@ -91,6 +109,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                 <span className="truncate text-slate-700" title={r.source}>{r.source}</span>
                 <span className="h-3 rounded-r-[4px] bg-brand" style={{ width: `${(r.count / maxRef) * 100}%` }} />
                 <span className="text-right tabular-nums text-slate-700">{r.count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="font-semibold">Top referring doctors (new patients)</h2>
+          {topReferrers.length === 0 && <p className="text-sm text-slate-500">No doctor referrals recorded in this range.</p>}
+          <ul className="space-y-2">
+            {topReferrers.map(([name, n]) => (
+              <li key={name} className="grid grid-cols-[160px_1fr_40px] items-center gap-2 text-sm">
+                <span className="truncate text-slate-700" title={name}>{name}</span>
+                <span className="h-3 rounded-r-[4px] bg-brand" style={{ width: `${(n / maxReferrer) * 100}%` }} />
+                <span className="text-right tabular-nums text-slate-700">{n}</span>
               </li>
             ))}
           </ul>

@@ -24,7 +24,7 @@ export async function createDb() {
   await pg.exec(SUPABASE_STUBS);
   const migration = readFileSync(join(__dirname, "../../supabase/migrations/0001_orthocrm_schema.sql"), "utf8");
   await pg.exec(migration);
-  for (const m of ["0003_hardening.sql", "0004_patient_sheet.sql"]) {
+  for (const m of ["0003_hardening.sql", "0004_patient_sheet.sql", "0005_referrals_pdfs_scans.sql", "0007_practice_kind.sql"]) {
     await pg.exec(readFileSync(join(__dirname, "../../supabase/migrations/" + m), "utf8"));
   }
   // service_role needs table access like on Supabase

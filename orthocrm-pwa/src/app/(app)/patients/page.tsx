@@ -46,7 +46,17 @@ function NewPatientForm() {
         <div><label className="label">Sex</label><select name="sex" className="input"><option value="">—</option><option>M</option><option>F</option><option value="O">Other</option></select></div>
       </div>
       <div><label className="label">Referral source</label><input name="referral_source" className="input" placeholder="GP, Google, Instagram…" list="ref-sources" /></div>
-      <datalist id="ref-sources">{["Google", "Instagram", "Facebook", "GP referral", "Patient referral", "Walk-in", "Corporate camp", "Insurance"].map((s) => <option key={s} value={s} />)}</datalist>
+      <datalist id="ref-sources">{["Doctor referral", "Google", "Instagram", "Facebook", "Patient referral", "Walk-in", "Corporate camp", "Insurance"].map((s) => <option key={s} value={s} />)}</datalist>
+      <details className="sm:col-span-3 rounded-lg border border-slate-200 p-3">
+        <summary className="cursor-pointer text-sm font-medium">Referred by another doctor?</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div><label className="label">Referring doctor</label><input name="referring_doctor_name" className="input" placeholder="Dr …" /></div>
+          <div><label className="label">Their hospital / clinic</label><input name="referring_doctor_clinic" className="input" /></div>
+          <div><label className="label">Their phone</label><input name="referring_doctor_phone" type="tel" className="input" /></div>
+          <div><label className="label">Specialty</label><input name="referring_doctor_specialty" className="input" /></div>
+          <div className="sm:col-span-2"><label className="label">Reason for referral / notes</label><textarea name="referring_doctor_notes" className="input min-h-16" /></div>
+        </div>
+      </details>
       <div><label className="label">Log visit</label><select name="log_visit" className="input"><option value="new">New consultation today</option><option value="follow_up">Follow-up today</option><option value="none">Don&apos;t log</option></select></div>
       <div className="flex items-end"><button className="btn-primary w-full">Save patient</button></div>
     </form>

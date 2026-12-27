@@ -9,13 +9,14 @@ import { safeError, UserFacingError } from "@/lib/errors";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024; // Gemini inline limit is ~20 MB per request
 const MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
   "image/heic": "heic",
   "image/heif": "heif",
+  "application/pdf": "pdf",
 };
 
 /**
@@ -38,10 +39,10 @@ export async function POST(request: NextRequest) {
 
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File)) throw new UserFacingError("No photo received.");
-    if (file.size === 0 || file.size > MAX_BYTES) throw new UserFacingError("Photo must be under 10 MB.");
+    if (!(file instanceof File)) throw new UserFacingError("No file received.");
+    if (file.size === 0 || file.size > MAX_BYTES) throw new UserFacingError("File must be under 20 MB.");
     const ext = MIME_EXT[file.type];
-    if (!ext) throw new UserFacingError("Use a JPEG, PNG, WebP or HEIC photo.");
+    if (!ext) throw new UserFacingError("Use a photo (JPEG, PNG, WebP, HEIC) or a PDF.");
 
     const captureId = crypto.randomUUID();
     const path = `${tenantId}/${captureId}.${ext}`;
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     try {
       const res = await geminiJson({
         system: EXTRACTION_SYSTEM_PROMPT,
-        parts: [{ inlineData: { mimeType: file.type, data: bytes.toString("base64") } }, { text: "Extract this document." }],
+        parts: [{ inlineData: { mimeType: file.type, data: bytes.toString("base64") } }, { text: ext === "pdf" ? "Extract this PDF document (all pages)." : "Extract this document." }],
         responseSchema: GEMINI_EXTRACTION_SCHEMA,
       });
       extraction = normalizeExtraction(res.json);

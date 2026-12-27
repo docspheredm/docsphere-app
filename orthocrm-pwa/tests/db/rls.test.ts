@@ -278,3 +278,31 @@ describe("records sheet view", () => {
     await expect(db.pg.query(`select * from patient_sheet`)).rejects.toThrow();
   });
 });
+
+describe("referring doctor and new capture types", () => {
+  it("stores referring doctor details and shows them in the sheet", async () => {
+    await db.asUser(A_OWNER);
+    await db.pg.query(`update patients set referring_doctor_name = 'Dr Test Referrer', referring_doctor_clinic = 'Test Clinic' where id = $1`, [patientA]);
+    const r = await one<{ referring_doctor_name: string }>(`select referring_doctor_name from patient_sheet where id = $1`, [patientA]);
+    expect(r.referring_doctor_name).toBe("Dr Test Referrer");
+  });
+  it("accepts scan-image and referral-letter capture types", async () => {
+    await db.asUser(A_OWNER);
+    for (const t of ["xray_image", "mri_image", "ct_image", "ct_report", "referral_letter"]) {
+      await db.pg.query(`insert into captures(tenant_id, doc_type) values ($1, $2)`, [tenantA, t]);
+    }
+    await expect(db.pg.query(`insert into captures(tenant_id, doc_type) values ($1, 'selfie')`, [tenantA])).rejects.toThrow();
+  });
+});
+
+describe("practice kind", () => {
+  it("owner can mark the workspace as an individual practice; staff cannot", async () => {
+    await db.asUser(A_STAFF);
+    const r1 = await db.pg.query(`update tenants set kind = 'individual' where id = $1`, [tenantA]);
+    expect(r1.affectedRows).toBe(0);
+    await db.asUser(A_OWNER);
+    await db.pg.query(`update tenants set kind = 'individual' where id = $1`, [tenantA]);
+    expect((await one<{ kind: string }>(`select kind from tenants where id = $1`, [tenantA])).kind).toBe("individual");
+    await expect(db.pg.query(`update tenants set kind = 'hospital' where id = $1`, [tenantA])).rejects.toThrow();
+  });
+});

@@ -16,6 +16,8 @@ const COLUMNS: Col[] = [
   { key: "age_years", label: "Age", editor: "number", width: "w-16" },
   { key: "sex", label: "Sex", editor: "sex", width: "w-16" },
   { key: "referral_source", label: "Referral", editor: "text" },
+  { key: "referring_doctor_name", label: "Referring doctor", editor: "text" },
+  { key: "referring_doctor_clinic", label: "Referrer clinic", editor: "text", hidden: true },
   { key: "last_visit", label: "Last visit" },
   { key: "visit_count", label: "Visits", width: "w-16" },
   { key: "last_test", label: "Last test" },
@@ -71,7 +73,7 @@ export function RecordsSheet({ rows: initial }: { rows: SheetRow[] }) {
     const s = q.trim().toLowerCase();
     const out = rows.filter(
       (r) =>
-        (!s || [r.full_name, r.clinic_patient_id, r.phone, r.referral_source].some((v) => v?.toLowerCase().includes(s))) &&
+        (!s || [r.full_name, r.clinic_patient_id, r.phone, r.referral_source, r.referring_doctor_name].some((v) => v?.toLowerCase().includes(s))) &&
         (!onlyFollowups || r.open_followups > 0) &&
         (!ref || r.referral_source === ref) &&
         (!procStatus || r.last_procedure_status === procStatus),
@@ -125,7 +127,7 @@ export function RecordsSheet({ rows: initial }: { rows: SheetRow[] }) {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input className="input pl-9" placeholder="Search name, UHID, phone, referral" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input pl-9" placeholder="Search name, UHID, phone, referral, doctor" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <select className="input w-auto" value={ref} onChange={(e) => setRef(e.target.value)} aria-label="Referral source">
           <option value="">All referrals</option>
