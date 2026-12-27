@@ -194,7 +194,7 @@ export const GEMINI_EXTRACTION_SCHEMA = {
       },
     },
     impression: S("report impression / conclusion verbatim"),
-    handwritten_text: S("transcription of handwriting, if any"),
+    handwritten_text: S("transcription of handwriting; for a referral letter, the letter's main body text"),
     warnings: { type: "ARRAY", items: { type: "STRING" }, description: "illegible parts, ambiguity" },
   },
   required: ["doc_type", "confidence", "patient", "referring_doctor", "report", "blood_results", "imaging_findings", "warnings"],
@@ -209,7 +209,7 @@ Tasks:
 4. For blood reports, list every test row with its flag relative to the printed reference range.
 5. For imaging reports, list each finding per structure with the grade exactly as written; put the report's impression/conclusion in "impression".
 6. For a scan IMAGE (xray_image / mri_image / ct_image): read only the printed text overlays — patient name, ID, age/sex, study date, centre, body part, side — and set modality. Leave imaging_findings empty and impression null: do not describe or interpret the image.
-7. If the document names a referring doctor ("Ref by Dr …", "Referred by", referral letter author), fill referring_doctor.
+7. If the document names a referring doctor ("Ref by Dr …", "Referred by", referral letter author), fill referring_doctor. For a referral letter, also put the letter's main body (history, findings, request) in handwritten_text.
 8. A PDF may have several pages: read all of them.
 9. Do NOT provide diagnoses, interpretations, treatment advice, or opinions. You are transcribing, not diagnosing.
 10. Set confidence lower when the photo is blurred, cropped, or handwriting is hard to read.`;
