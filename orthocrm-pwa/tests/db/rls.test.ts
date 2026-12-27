@@ -306,3 +306,15 @@ describe("practice kind", () => {
     await expect(db.pg.query(`update tenants set kind = 'hospital' where id = $1`, [tenantA])).rejects.toThrow();
   });
 });
+
+describe("doctor agreement records", () => {
+  it("a doctor can record and read only their own acceptance, and can't alter it", async () => {
+    await db.asUser(A_OWNER);
+    await db.pg.query(`insert into agreements(user_id, version, items) values ($1, '1.0', '{"terms":true}')`, [A_OWNER]);
+    await expect(db.pg.query(`insert into agreements(user_id, version, items) values ($1, '1.0', '{}')`, [B_OWNER])).rejects.toThrow();
+    await expect(db.pg.query(`update agreements set version = '9.9' where user_id = $1`, [A_OWNER])).rejects.toThrow();
+    await expect(db.pg.query(`delete from agreements where user_id = $1`, [A_OWNER])).rejects.toThrow();
+    await db.asUser(B_OWNER);
+    expect(await rows(`select * from agreements`)).toHaveLength(0);
+  });
+});

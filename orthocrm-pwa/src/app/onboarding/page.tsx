@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isConfigured } from "@/lib/tenant";
+import { hasAcceptedAgreement } from "@/lib/agreement-status";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata = { title: "Set up your practice" };
@@ -25,6 +26,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
+  if (!(await hasAcceptedAgreement(supabase, data.user.id))) redirect("/agreement");
   const { e, kind } = await searchParams;
   return (
     <main className="min-h-dvh grid place-items-center bg-slate-50 p-6">

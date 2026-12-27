@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Role, Tenant, TenantSettings } from "@/lib/types";
+import { hasAcceptedAgreement } from "@/lib/agreement-status";
 
 export const TENANT_COOKIE = "ocrm_tenant"; // opaque tenant UUID only — never PHI
 
@@ -21,6 +22,7 @@ export const requireContext = cache(async () => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
+  if (!(await hasAcceptedAgreement(supabase, auth.user.id))) redirect("/agreement");
 
   const { data: memberships } = await supabase
     .from("memberships")

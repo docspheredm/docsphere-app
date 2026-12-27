@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/api/cron", "/agreement", "/welcome"];
 
 /** Refreshes the Supabase session cookie and gates app routes behind login. */
 export async function proxy(request: NextRequest) {
@@ -25,6 +25,11 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 
+  if (!data.user && path === "/") {
+    const welcome = request.nextUrl.clone();
+    welcome.pathname = "/welcome";
+    return NextResponse.redirect(welcome);
+  }
   if (!data.user && !isPublic) {
     if (path.startsWith("/api/")) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });

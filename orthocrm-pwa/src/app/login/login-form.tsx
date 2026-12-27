@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 
-export function LoginForm() {
+export function LoginForm({ initialMode = "password" }: { initialMode?: "password" | "magic" | "signup" }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"password" | "magic" | "signup">("password");
+  const [mode, setMode] = useState<"password" | "magic" | "signup">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -40,7 +40,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4">
+    <form onSubmit={submit} className="card space-y-4 p-6 shadow-2xl">
       <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
         {(["password", "magic", "signup"] as const).map((m) => (
           <button
@@ -71,6 +71,12 @@ export function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
+      )}
+      {mode === "signup" && (
+        <p className="text-xs text-slate-500">
+          After confirming your email you&apos;ll be asked to read and accept the{" "}
+          <a href="/agreement" target="_blank" className="font-medium text-teal-700 underline">Doctor Agreement &amp; Consent</a>.
+        </p>
       )}
       <button className="btn-primary w-full" disabled={busy}>
         {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "magic" ? "Send link" : "Sign in"}
