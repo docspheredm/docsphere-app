@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireContext } from "@/lib/tenant";
 import { FOLLOWUP_LABEL } from "@/lib/templates";
 import type { FollowupKind } from "@/lib/types";
+import { AdviseSurgery } from "../../surgery/advise";
 import { PatientActions, DiagnosticStatus, ProcedureStatus } from "./patient-actions";
 
 export const metadata = { title: "Patient" };
@@ -20,12 +21,13 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   await db.rpc("log_phi_access", { p_tenant: ctx.tenant.id, p_table: "patients", p_record: id, p_action: "READ" });
 
-  const [visits, diagnostics, procedures, plans, followups] = await Promise.all([
+  const [visits, diagnostics, procedures, plans, followups, surgeries] = await Promise.all([
     db.from("visits").select("id, visit_date, visit_type").eq("patient_id", id).order("visit_date", { ascending: false }).limit(50),
     db.from("diagnostics").select("id, kind, body_region, laterality, status, ordered_at, received_at, impression, findings").eq("patient_id", id).order("ordered_at", { ascending: false }),
     db.from("procedures").select("id, kind, body_region, status, recommended_at, booked_for, performed_at, session_number").eq("patient_id", id).order("recommended_at", { ascending: false }),
     db.from("care_plans").select("id, status, selected_pathway, created_at, signed_off_at").eq("patient_id", id).order("created_at", { ascending: false }),
     db.from("followups").select("id, kind, status, due_at").eq("patient_id", id).in("status", ["open", "snoozed"]).order("due_at"),
+    db.from("surgeries").select("id, status, procedure_name, body_region, laterality, advised_at, scheduled_for, surgery_date, surgery_reviews(due_date, status)").eq("patient_id", id).order("advised_at", { ascending: false }),
   ]);
 
   return (
@@ -87,6 +89,28 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
               )}
             </div>
           ))}
+        </section>
+
+        <section className="card space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Surgery</h2>
+            <AdviseSurgery patientId={p.id} />
+          </div>
+          {(surgeries.data ?? []).length === 0 && <p className="text-sm text-slate-500">No surgery advised.</p>}
+          {(surgeries.data ?? []).map((s) => {
+            const next = (s.surgery_reviews ?? []).filter((r) => r.status === "due").map((r) => r.due_date).sort()[0];
+            return (
+              <Link key={s.id} href={`/surgery/${s.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm hover:bg-slate-50">
+                <div>
+                  <div className="font-medium">{s.procedure_name || "Surgery (procedure not set)"}{s.laterality && s.laterality !== "na" && ` · ${s.laterality}`}{s.body_region && ` · ${s.body_region}`}</div>
+                  <div className="text-xs text-slate-500">
+                    Advised {fmt(s.advised_at)}{s.scheduled_for && ` · scheduled ${fmt(s.scheduled_for)}`}{s.surgery_date && ` · operated ${fmt(s.surgery_date)}`}{next && ` · next review ${fmt(next)}`}
+                  </div>
+                </div>
+                <span className="chip bg-slate-100 capitalize text-slate-700">{s.status}</span>
+              </Link>
+            );
+          })}
         </section>
 
         <section className="card space-y-3">

@@ -17,6 +17,10 @@ export const DEFAULT_TEMPLATES: Record<FollowupKind, string> = {
     "Hello {first_name}, this is {clinic_name} checking in after your recent treatment. How are you feeling? Reply here or call {clinic_phone} if you have any concerns.",
   unbooked_lead:
     "Hello {first_name}, this is {clinic_name}. Just following up on the treatment options the doctor discussed with you. We're happy to answer any questions — call {clinic_phone}.",
+  surgery_pending:
+    "Hello {first_name}, this is {clinic_name}. Following up on the treatment plan the doctor discussed with you — we'd be glad to help you schedule it or answer any questions. Call {clinic_phone}.",
+  post_op_review:
+    "Hello {first_name}, this is {clinic_name}. A reminder that your review with the doctor is due. Please call {clinic_phone} to confirm a time.",
   manual: "Hello {first_name}, this is {clinic_name}. Please call us on {clinic_phone} at your convenience.",
 };
 
@@ -26,6 +30,8 @@ export const FOLLOWUP_LABEL: Record<FollowupKind, string> = {
   mri_discussion: "MRI to discuss",
   post_procedure_checkin: "Post-procedure check-in",
   unbooked_lead: "Unbooked procedure lead",
+  surgery_pending: "Waiting for surgery",
+  post_op_review: "Post-op review due",
   manual: "Manual follow-up",
 };
 

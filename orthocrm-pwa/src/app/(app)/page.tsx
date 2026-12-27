@@ -4,7 +4,7 @@ import { requireContext } from "@/lib/tenant";
 import { FOLLOWUP_LABEL } from "@/lib/templates";
 import type { FollowupKind } from "@/lib/types";
 
-type Digest = { open_followups: number; by_kind: Partial<Record<FollowupKind, number>>; procedures_today: number; footfall_yesterday: number; reports_pending: number };
+type Digest = { open_followups: number; by_kind: Partial<Record<FollowupKind, number>>; procedures_today: number; footfall_yesterday: number; reports_pending: number; post_op_reviews_today?: number; post_op_reviews_overdue?: number; awaiting_surgery?: number; surgeries_today?: number };
 
 export default async function TodayPage() {
   const ctx = await requireContext();
@@ -37,6 +37,13 @@ export default async function TodayPage() {
         <Link href="/followups" className="card flex flex-col items-center gap-2 py-5 text-center hover:border-brand"><ClipboardList className="text-brand" />Follow-ups</Link>
         <Link href="/care-planner" className="card flex flex-col items-center gap-2 py-5 text-center hover:border-brand"><Stethoscope className="text-brand" />Care planner</Link>
       </div>
+
+      <Link href="/surgery" className="card grid grid-cols-2 gap-3 hover:border-brand sm:grid-cols-4">
+        <Tile label="Post-op reviews today" value={d.post_op_reviews_today ?? 0} />
+        <Tile label="Reviews overdue" value={d.post_op_reviews_overdue ?? 0} />
+        <Tile label="Waiting for surgery" value={d.awaiting_surgery ?? 0} />
+        <Tile label="Surgeries today" value={d.surgeries_today ?? 0} />
+      </Link>
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Morning digest</h2>

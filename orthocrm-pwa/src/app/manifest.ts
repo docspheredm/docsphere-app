@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 // White-label per deployment via NEXT_PUBLIC_APP_* env vars (cloneable config).
 export default function manifest(): MetadataRoute.Manifest {
   const name = process.env.NEXT_PUBLIC_APP_NAME || "OrthoCRM";
-  const theme = process.env.NEXT_PUBLIC_THEME_COLOR || "#0f766e";
+  const theme = process.env.NEXT_PUBLIC_THEME_COLOR || "#14213d";
   return {
     id: "/",
     name,
@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#ffffff",
+    background_color: "#f6f1e7",
     theme_color: theme,
     categories: ["medical", "productivity", "business"],
     icons: [

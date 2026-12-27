@@ -37,6 +37,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             mri_discussion_days: s.mri_discussion_days,
             post_procedure_checkin_days: s.post_procedure_checkin_days.join(", "),
             unbooked_lead_days: s.unbooked_lead_days,
+            surgery_pending_days: s.surgery_pending_days ?? 14,
             digest_hour: s.digest_hour,
             timezone: s.timezone,
             digest_webhook_url: s.digest_webhook_url ?? "",

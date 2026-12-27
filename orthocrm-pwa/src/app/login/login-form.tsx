@@ -75,7 +75,7 @@ export function LoginForm({ initialMode = "password" }: { initialMode?: "passwor
       {mode === "signup" && (
         <p className="text-xs text-slate-500">
           After confirming your email you&apos;ll be asked to read and accept the{" "}
-          <a href="/agreement" target="_blank" className="font-medium text-teal-700 underline">Doctor Agreement &amp; Consent</a>.
+          <a href="/agreement" target="_blank" className="font-medium text-saffron-700 underline">Doctor Agreement &amp; Consent</a>.
         </p>
       )}
       <button className="btn-primary w-full" disabled={busy}>

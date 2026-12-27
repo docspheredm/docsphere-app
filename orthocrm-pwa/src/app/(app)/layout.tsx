@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
-  const brand = ctx.tenant.theme_color || "#0f766e";
+  const brand = ctx.tenant.theme_color || "#14213d";
 
   return (
     <div style={{ ["--brand" as string]: brand }} className="min-h-dvh md:flex">

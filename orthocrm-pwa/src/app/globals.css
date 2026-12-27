@@ -1,15 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #0f766e;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --brand: #14213d;        /* ink navy */
+  --accent: #e8a33d;       /* saffron */
+  --background: #f6f1e7;   /* bone ivory */
+  --foreground: #14213d;
 }
 
 @theme inline {
   --color-brand: var(--brand);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  /* Ink & Saffron palette: warm ink-tinted neutrals and earthy status colours replace the stock Tailwind hues. */
+  --color-slate-50: #fbf8f1; --color-slate-100: #f3ede1; --color-slate-200: #e6dece; --color-slate-300: #d4cab6;
+  --color-slate-400: #9b9484; --color-slate-500: #6b6659; --color-slate-600: #4f5164; --color-slate-700: #33405a;
+  --color-slate-800: #1f2b47; --color-slate-900: #14213d; --color-slate-950: #0b1428;
+  --color-ink-50: #eef0f5; --color-ink-100: #d9deea; --color-ink-700: #24345a; --color-ink-800: #1a2848; --color-ink-900: #14213d; --color-ink-950: #0b1428;
+  --color-saffron-50: #fdf6e8; --color-saffron-100: #f8e6c4; --color-saffron-200: #f2d196; --color-saffron-300: #edbd68;
+  --color-saffron-400: #e8a33d; --color-saffron-500: #d58c22; --color-saffron-600: #b0711a; --color-saffron-700: #8a5a12; --color-saffron-800: #6b4610;
+  --color-ivory: #f6f1e7; --color-paper: #fffdf8;
+  --color-red-50: #fbefeb; --color-red-100: #f4dad3; --color-red-200: #e9b8aa; --color-red-400: #c86a55; --color-red-500: #b34f3b;
+  --color-red-600: #9c3d2e; --color-red-700: #823224; --color-red-800: #69281d;
+  --color-amber-50: #fdf6e8; --color-amber-100: #f8e6c4; --color-amber-200: #f2d196; --color-amber-400: #e8a33d; --color-amber-500: #d58c22;
+  --color-amber-700: #8a5a12; --color-amber-800: #6b4610;
+  --color-emerald-50: #eef4f1; --color-emerald-100: #dce7e1; --color-emerald-200: #bcd1c5; --color-emerald-500: #5b7b6f;
+  --color-emerald-600: #4b6a5e; --color-emerald-700: #3f5f53; --color-emerald-800: #314b41;
+  --color-teal-50: #eef4f1; --color-teal-100: #dce7e1; --color-teal-200: #bcd1c5; --color-teal-500: #5b7b6f; --color-teal-600: #4b6a5e;
+  --color-teal-700: #3f5f53; --color-teal-800: #314b41;
+  --color-indigo-50: #eef0f5; --color-indigo-100: #d9deea; --color-indigo-500: #33405a; --color-indigo-600: #24345a; --color-indigo-700: #1a2848;
+  --color-violet-100: #d9deea; --color-violet-700: #1a2848;
+  --color-rose-100: #f4dad3; --color-rose-700: #823224;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -27,10 +48,12 @@ body {
 }
 
 /* Tailwind v4: reusable component classes are declared as @utility. */
-@utility card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
+@utility card { @apply rounded-xl border border-slate-200 bg-paper p-4 shadow-sm; }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-brand text-white hover:opacity-90; }
-@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 bg-white text-slate-800 hover:bg-slate-50; }
-@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 bg-brand text-paper hover:opacity-90; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 border border-slate-300 bg-paper text-slate-800 hover:bg-slate-50; }
+@utility input { @apply w-full rounded-lg border border-slate-300 bg-paper px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
 @utility label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500; }
 @utility chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+
+@utility btn-accent { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition disabled:opacity-50 bg-accent text-ink-900 hover:brightness-105; }

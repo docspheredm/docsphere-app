@@ -19,10 +19,10 @@ export default async function AgreementPage({ searchParams }: { searchParams: Pr
   }
 
   return (
-    <main className="min-h-dvh bg-gradient-to-br from-teal-50 via-white to-indigo-50 px-4 py-10">
+    <main className="min-h-dvh bg-ivory px-4 py-10">
       <article className="mx-auto max-w-3xl space-y-6">
         <header className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">Version {AGREEMENT_VERSION} · {AGREEMENT_DATE}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-saffron-700">Version {AGREEMENT_VERSION} · {AGREEMENT_DATE}</p>
           <h1 className="text-3xl font-bold text-slate-900">{AGREEMENT_TITLE}</h1>
           <p className="text-slate-600">Please read this before you start. It explains whose data it is, where it is kept, and how we support you.</p>
         </header>
@@ -37,11 +37,11 @@ export default async function AgreementPage({ searchParams }: { searchParams: Pr
         </div>
 
         {userId && !accepted && (
-          <form action={acceptAgreement} className="card space-y-4 border-teal-200 p-6">
+          <form action={acceptAgreement} className="card space-y-4 border-saffron-300 p-6">
             <h2 className="font-semibold">Your consent</h2>
             {AGREEMENT_ITEMS.map((i) => (
               <label key={i.id} className="flex items-start gap-3 text-sm">
-                <input type="checkbox" name={i.id} required className="mt-1 h-4 w-4 accent-teal-700" />
+                <input type="checkbox" name={i.id} required className="mt-1 h-4 w-4 accent-ink-900" />
                 <span>{i.label}</span>
               </label>
             ))}
@@ -50,11 +50,11 @@ export default async function AgreementPage({ searchParams }: { searchParams: Pr
           </form>
         )}
         {userId && accepted && (
-          <p className="card text-sm text-teal-800">You accepted version {AGREEMENT_VERSION}. <Link href="/" className="underline">Back to the app</Link></p>
+          <p className="card text-sm text-emerald-800">You accepted version {AGREEMENT_VERSION}. <Link href="/" className="underline">Back to the app</Link></p>
         )}
         {!userId && (
           <p className="text-center text-sm text-slate-600">
-            You&apos;ll be asked to accept this after you <Link href="/login" className="font-medium text-teal-700 underline">sign up</Link>.
+            You&apos;ll be asked to accept this after you <Link href="/login" className="font-medium text-saffron-700 underline">sign up</Link>.
           </p>
         )}
       </article>

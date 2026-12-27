@@ -16,6 +16,7 @@ export type TenantSettings = {
   mri_discussion_days: number;
   post_procedure_checkin_days: number[];
   unbooked_lead_days: number;
+  surgery_pending_days: number;
   digest_hour: number;
   timezone: string;
   sheets_enabled: boolean;
@@ -32,6 +33,8 @@ export type FollowupKind =
   | "mri_discussion"
   | "post_procedure_checkin"
   | "unbooked_lead"
+  | "surgery_pending"
+  | "post_op_review"
   | "manual";
 
 export type FollowupStatus = "open" | "snoozed" | "done" | "dismissed" | "resolved";
@@ -56,3 +59,6 @@ export type FollowupRow = {
 };
 
 export type Pathway = "conservative" | "prp_biologics" | "surgical_eval";
+
+export type Implant = { name: string; manufacturer?: string | null; size?: string | null; lot?: string | null; quantity?: number | null };
+export type SurgeryStatus = "advised" | "scheduled" | "done" | "declined" | "cancelled";

@@ -41,7 +41,7 @@ export function BrandingForm({ initial, disabled, noun = "Clinic" }: { initial: 
 
 
 
-type Thr = { blood_overdue_hours: number; imaging_overdue_days: number; mri_discussion_days: number; post_procedure_checkin_days: string; unbooked_lead_days: number; digest_hour: number; timezone: string; digest_webhook_url: string };
+type Thr = { blood_overdue_hours: number; imaging_overdue_days: number; mri_discussion_days: number; post_procedure_checkin_days: string; unbooked_lead_days: number; surgery_pending_days: number; digest_hour: number; timezone: string; digest_webhook_url: string };
 
 export function ThresholdsForm({ initial, disabled, timezones }: { initial: Thr; disabled: boolean; timezones: TzGroup[] }) {
   const [v, setV] = useState(initial);
@@ -58,7 +58,8 @@ export function ThresholdsForm({ initial, disabled, timezones }: { initial: Thr;
       {num("imaging_overdue_days", "X-ray / MRI report overdue after", "days")}
       {num("mri_discussion_days", "MRI discussion due after receipt", "days")}
       <div><label className="label">Post-procedure check-ins (days)</label><input className="input" value={v.post_procedure_checkin_days} onChange={(e) => setV({ ...v, post_procedure_checkin_days: e.target.value })} placeholder="3, 14, 42" /></div>
-      {num("unbooked_lead_days", "Unbooked procedure lead after", "days")}
+      {num("unbooked_lead_days", "Unbooked PRP / biologics lead after", "days")}
+      {num("surgery_pending_days", "Remind if surgery advised but not scheduled after", "days")}
       {num("digest_hour", "Morning digest hour (0–23)", "h")}
       <div>
         <label className="label">Time zone</label>

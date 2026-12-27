@@ -180,12 +180,12 @@ describe("reminder engine", () => {
       [tenantA, patientA],
     );
     const lead = await one<{ id: string }>(
-      `insert into procedures(tenant_id, patient_id, kind, status, recommended_at) values ($1, $2, 'surgery', 'recommended', now() - interval '31 days') returning id`,
+      `insert into surgeries(tenant_id, patient_id, status, procedure_name, advised_at) values ($1, $2, 'advised', 'TKR', now() - interval '31 days') returning id`,
       [tenantA, patientA],
     );
 
     const created = await one<{ n: number }>(`select public.generate_followups($1) as n`, [tenantA]);
-    // blood(1) + xray(1) + mri discussion(1) + PRP day 3 & 14 (2) + unbooked surgery(1)
+    // blood(1) + xray(1) + mri discussion(1) + PRP day 3 & 14 (2) + surgery advised, not scheduled (1)
     expect(created.n).toBe(6);
     const again = await one<{ n: number }>(`select public.generate_followups($1) as n`, [tenantA]);
     expect(again.n).toBe(0);
@@ -197,12 +197,12 @@ describe("reminder engine", () => {
       "mri_discussion",
       "post_procedure_checkin",
       "post_procedure_checkin",
-      "unbooked_lead",
+      "surgery_pending",
     ]);
 
     await db.pg.query(`update diagnostics set status = 'received' where id = $1`, [blood.id]);
     await db.pg.query(`update diagnostics set status = 'discussed' where id = $1`, [mri.id]);
-    await db.pg.query(`update procedures set status = 'booked' where id = $1`, [lead.id]);
+    await db.pg.query(`update surgeries set status = 'scheduled', scheduled_for = now() + interval '3 days' where id = $1`, [lead.id]);
     await db.pg.query(`select public.generate_followups($1)`, [tenantA]);
     const open = (await rows<{ kind: string }>(`select kind from followup_queue where status = 'open' order by kind`)).map((r) => r.kind);
     expect(open).toEqual(["imaging_overdue", "post_procedure_checkin", "post_procedure_checkin"]);
@@ -244,9 +244,9 @@ describe("analytics", () => {
     expect(r.v.footfall.follow_up).toBe(1);
     expect(r.v.referral_sources).toHaveLength(2);
     expect(r.v.mri_conversion.mri_patients).toBe(1);
-    expect(r.v.mri_conversion.recommended_surgery).toBe(0); // surgery lead predates the MRI
+    expect(r.v.mri_conversion.recommended_surgery).toBe(0); // surgery was advised before the MRI
     expect(r.v.consult_conversion.new_patients).toBe(2);
-    expect(r.v.consult_conversion.converted).toBe(1); // patient A has a booked surgery + done PRP
+    expect(r.v.consult_conversion.converted).toBe(1); // patient A has a scheduled surgery + done PRP
     expect(r.v.turnaround_hours.blood.received).toBe(1);
   });
 });
@@ -316,5 +316,44 @@ describe("doctor agreement records", () => {
     await expect(db.pg.query(`delete from agreements where user_id = $1`, [A_OWNER])).rejects.toThrow();
     await db.asUser(B_OWNER);
     expect(await rows(`select * from agreements`)).toHaveLength(0);
+  });
+});
+
+
+describe("surgical module", () => {
+  it("records a surgery with implants, discharge and reviews; reminds about reviews due; isolated per clinic", async () => {
+    await db.asUser(A_OWNER);
+    const p = (await one<{ id: string }>(`insert into patients(tenant_id, full_name) values ($1, 'Surg Patient') returning id`, [tenantA])).id;
+    const s = (await one<{ id: string }>(
+      `insert into surgeries(tenant_id, patient_id, status, procedure_name, laterality, pre_op_diagnosis, post_op_diagnosis,
+         surgery_date, implants, discharge_date, discharge_summary)
+       values ($1, $2, 'done', 'ACL reconstruction', 'right', 'ACL tear', 'Complete ACL tear, medial meniscus tear',
+         current_date - 14, '[{"name":"Interference screw","manufacturer":"Acme","size":"8x25mm","lot":"L123","quantity":1}]',
+         current_date - 12, 'Uneventful recovery') returning id`, [tenantA, p])).id;
+    const r = (await one<{ id: string }>(
+      `insert into surgery_reviews(tenant_id, patient_id, surgery_id, due_date, label) values ($1, $2, $3, current_date, 'Suture removal') returning id`,
+      [tenantA, p, s])).id;
+    await db.pg.query(`insert into surgery_reviews(tenant_id, patient_id, surgery_id, due_date, label) values ($1, $2, $3, current_date + 28, '6-week review')`, [tenantA, p, s]);
+
+    await db.pg.query(`select public.generate_followups($1)`, [tenantA]);
+    const due = await rows<{ kind: string; source_kind: string }>(`select kind, source_kind from followup_queue where patient_id = $1 and status = 'open'`, [p]);
+    expect(due).toEqual([{ kind: "post_op_review", source_kind: "surgery" }]); // only today's review, not the future one
+
+    const d = await one<{ v: { post_op_reviews_today: number; awaiting_surgery: number } }>(`select public.build_digest($1) as v`, [tenantA]);
+    expect(d.v.post_op_reviews_today).toBe(1);
+
+    await db.pg.query(`update surgery_reviews set status = 'done', notes = 'Wound healed' where id = $1`, [r]);
+    expect((await one<{ done_at: string }>(`select done_at from surgery_reviews where id = $1`, [r])).done_at).toBeTruthy();
+    await db.pg.query(`select public.generate_followups($1)`, [tenantA]);
+    expect(await rows(`select 1 from followup_queue where patient_id = $1 and status = 'open'`, [p])).toHaveLength(0);
+
+    const sheet = await one<{ surgery_status: string; next_review: string }>(`select surgery_status, next_review from patient_sheet where id = $1`, [p]);
+    expect(sheet.surgery_status).toBe("done");
+    expect(sheet.next_review).toBeTruthy();
+
+    await expect(db.pg.query(`insert into surgery_reviews(tenant_id, patient_id, surgery_id, due_date) values ($1, $2, $3, current_date)`, [tenantB, p, s])).rejects.toThrow();
+    await db.asUser(B_OWNER);
+    expect(await rows(`select * from surgeries`)).toHaveLength(0);
+    expect(await rows(`select * from surgery_reviews`)).toHaveLength(0);
   });
 });

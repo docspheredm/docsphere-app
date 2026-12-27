@@ -35,7 +35,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: "3. Where the data is kept and who handles it",
     body: [
-      "Your workspace is stored in a database hosted by Supabase in Mumbai, India. Each doctor's or clinic's workspace is separated at the database level: other users cannot see your patients.",
+      "Your workspace is stored in a secure cloud database, as per the Government of India's Digital Personal Data Protection (DPDP) Act and Rules. Each doctor's or clinic's workspace is separated at the database level: other users cannot see your patients.",
       "The app is served by Vercel. When you capture a document, the photo or PDF is sent to Google's Gemini service (paid API) to read the text; under Google's paid-API terms it is not used to train their models.",
       "Optional: if you switch on Google Sheets sync, the rows you choose are copied to your own Google Sheet.",
       "Every change to patient records, every AI extraction and every export is written to an audit log that cannot be edited.",

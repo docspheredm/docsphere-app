@@ -12,7 +12,7 @@ export default function OfflinePage() {
         </p>
         {/* A full page load (not client navigation) is the point: it re-tries the network. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="inline-block rounded-lg bg-teal-700 px-4 py-2 font-medium text-white">
+        <a href="/" className="inline-block rounded-lg bg-ink-900 px-4 py-2 font-medium text-ivory">
           Retry
         </a>
       </div>

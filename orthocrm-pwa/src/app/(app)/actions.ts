@@ -457,17 +457,13 @@ export async function signOffCarePlan(input: z.input<typeof SignOff>): Promise<A
       }).eq("id", v.id).select("patient_id, diagnostic_id, clinical_context").single(),
     );
     // Record the recommendation as a tracked lead (drives the 30-day unbooked follow-up).
-    if (v.decision === "signed_off" && v.create_lead && v.selected_pathway && v.selected_pathway !== "conservative") {
-      ok(
-        await db.from("procedures").insert({
-          tenant_id: ctx.tenant.id,
-          patient_id: plan.patient_id,
-          care_plan_id: v.id,
-          kind: v.selected_pathway === "surgical_eval" ? "surgery" : "prp",
-          status: "recommended",
-          body_region: (plan.clinical_context as { body_region?: string })?.body_region || null,
-        }),
-      );
+    const region = (plan.clinical_context as { body_region?: string })?.body_region || null;
+    if (v.decision === "signed_off" && v.create_lead && v.selected_pathway === "prp_biologics") {
+      ok(await db.from("procedures").insert({ tenant_id: ctx.tenant.id, patient_id: plan.patient_id, care_plan_id: v.id, kind: "prp", status: "recommended", body_region: region }));
+    }
+    if (v.decision === "signed_off" && v.create_lead && v.selected_pathway === "surgical_eval") {
+      // Surgery advised -> waiting list (reminder if not scheduled after N days).
+      ok(await db.from("surgeries").insert({ tenant_id: ctx.tenant.id, patient_id: plan.patient_id, care_plan_id: v.id, status: "advised", body_region: region }));
     }
     if (plan.diagnostic_id) {
       await db.from("diagnostics").update({ status: "discussed" }).eq("id", plan.diagnostic_id).neq("status", "discussed");
@@ -514,6 +510,7 @@ const Thresholds = z.object({
   mri_discussion_days: z.coerce.number().int().min(0).max(60),
   post_procedure_checkin_days: z.array(z.coerce.number().int().min(1).max(365)).min(1).max(8),
   unbooked_lead_days: z.coerce.number().int().min(1).max(365),
+  surgery_pending_days: z.coerce.number().int().min(1).max(365),
   digest_hour: z.coerce.number().int().min(0).max(23),
   timezone: z.string().min(3).max(60).refine((tz) => {
     try {
@@ -678,5 +675,119 @@ export async function updatePatientField(input: z.input<typeof PatientField>): P
     return { ok: true };
   } catch (err) {
     return fail(err, "updatePatientField");
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Surgical module: plan -> waiting -> operation record -> discharge -> reviews
+// ---------------------------------------------------------------------------
+const optText = (max: number) => z.string().trim().max(max).optional().nullable().transform((s) => s || null);
+const optDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("").transform(() => null)).transform((s) => s || null);
+const ImplantSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  manufacturer: optText(120),
+  size: optText(60),
+  lot: optText(80),
+  quantity: z.coerce.number().int().min(1).max(50).optional().nullable(),
+});
+const SurgeryFields = z.object({
+  status: z.enum(["advised", "scheduled", "done", "declined", "cancelled"]).optional(),
+  procedure_name: optText(300),
+  body_region: optText(100),
+  laterality: z.enum(["left", "right", "bilateral", "na"]).optional().nullable().or(z.literal("").transform(() => null)),
+  pre_op_diagnosis: optText(2000),
+  post_op_diagnosis: optText(2000),
+  hospital: optText(200),
+  scheduled_for: z.string().optional().nullable().transform((s) => (s ? new Date(s).toISOString() : null)),
+  surgery_date: optDate,
+  surgeon: optText(200),
+  assistants: optText(300),
+  anaesthesia: optText(120),
+  operative_notes: optText(20000),
+  complications: optText(4000),
+  implants: z.array(ImplantSchema).max(40).optional(),
+  admission_date: optDate,
+  discharge_date: optDate,
+  discharge_summary: optText(20000),
+  discharge_advice: optText(4000),
+});
+export type SurgeryInput = z.input<typeof SurgeryFields>;
+
+export async function adviseSurgery(input: { patient_id: string } & SurgeryInput): Promise<ActionResult<{ id: string }>> {
+  try {
+    const ctx = await requireContext();
+    const { patient_id, ...rest } = input;
+    const v = SurgeryFields.parse(rest);
+    const row = check(
+      await ctx.supabase.from("surgeries").insert({ tenant_id: ctx.tenant.id, patient_id: uuid.parse(patient_id), status: "advised", ...v }).select("id").single(),
+    );
+    await ctx.supabase.rpc("generate_followups", { p_tenant: ctx.tenant.id });
+    revalidatePath(`/patients/${patient_id}`);
+    revalidatePath("/surgery");
+    return { ok: true, data: { id: row.id } };
+  } catch (err) {
+    return fail(err, "adviseSurgery");
+  }
+}
+
+export async function updateSurgery(id: string, input: SurgeryInput): Promise<ActionResult> {
+  try {
+    const ctx = await requireContext();
+    const v = SurgeryFields.parse(input);
+    const patch = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined));
+    ok(await ctx.supabase.from("surgeries").update(patch).eq("id", uuid.parse(id)));
+    await ctx.supabase.rpc("generate_followups", { p_tenant: ctx.tenant.id });
+    revalidatePath(`/surgery/${id}`);
+    revalidatePath("/surgery");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "updateSurgery");
+  }
+}
+
+const ReviewAdd = z.object({
+  surgery_id: uuid,
+  reviews: z.array(z.object({ due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), label: z.string().trim().min(1).max(120) })).min(1).max(20),
+});
+
+export async function addReviews(input: z.input<typeof ReviewAdd>): Promise<ActionResult> {
+  try {
+    const ctx = await requireContext();
+    const v = ReviewAdd.parse(input);
+    const s = check(await ctx.supabase.from("surgeries").select("patient_id").eq("id", v.surgery_id).single());
+    ok(
+      await ctx.supabase.from("surgery_reviews").insert(
+        v.reviews.map((r) => ({ tenant_id: ctx.tenant.id, patient_id: s.patient_id, surgery_id: v.surgery_id, ...r })),
+      ),
+    );
+    await ctx.supabase.rpc("generate_followups", { p_tenant: ctx.tenant.id });
+    revalidatePath(`/surgery/${v.surgery_id}`);
+    revalidatePath("/surgery");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "addReviews");
+  }
+}
+
+const ReviewUpdate = z.object({
+  id: uuid,
+  status: z.enum(["due", "done", "missed", "cancelled"]).optional(),
+  notes: optText(8000),
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+export async function updateReview(input: z.input<typeof ReviewUpdate>): Promise<ActionResult> {
+  try {
+    const ctx = await requireContext();
+    const v = ReviewUpdate.parse(input);
+    const { id, ...rest } = v;
+    const patch = Object.fromEntries(Object.entries(rest).filter(([, x]) => x !== undefined));
+    ok(await ctx.supabase.from("surgery_reviews").update(patch).eq("id", id));
+    await ctx.supabase.rpc("generate_followups", { p_tenant: ctx.tenant.id });
+    revalidatePath("/surgery");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "updateReview");
   }
 }
