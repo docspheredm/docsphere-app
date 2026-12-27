@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireContext } from "@/lib/tenant";
 import { NavLinks } from "@/components/nav-links";
 import { TenantSwitcher } from "@/components/tenant-switcher";
+
+/** iPhone "Add to Home Screen" uses this title, so each doctor gets their own app name. */
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await requireContext();
+  return {
+    title: { default: ctx.tenant.name, template: `%s · ${ctx.tenant.name}` },
+    appleWebApp: { capable: true, title: ctx.tenant.name, statusBarStyle: "default" },
+  };
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
