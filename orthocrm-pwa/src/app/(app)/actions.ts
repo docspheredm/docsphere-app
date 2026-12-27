@@ -593,3 +593,41 @@ export async function inviteMember(input: z.input<typeof Invite>): Promise<Actio
     return fail(err, "inviteMember");
   }
 }
+
+// ---------------------------------------------------------------------------
+// Records sheet: inline edits (whitelisted fields only; audited by trigger)
+// ---------------------------------------------------------------------------
+const PatientField = z.discriminatedUnion("field", [
+  z.object({ id: uuid, field: z.literal("full_name"), value: z.string().trim().min(1).max(200) }),
+  z.object({ id: uuid, field: z.literal("clinic_patient_id"), value: z.string().trim().max(60).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("phone"), value: z.string().trim().max(30).transform((s) => s || null) }),
+  z.object({ id: uuid, field: z.literal("referral_source"), value: z.string().trim().max(120).transform((s) => s || null) }),
+  z.object({
+    id: uuid,
+    field: z.literal("age_years"),
+    value: z.string().trim().transform((s, ctx) => {
+      if (!s) return null;
+      const n = Number(s);
+      if (!Number.isInteger(n) || n < 0 || n > 130) {
+        ctx.addIssue({ code: "custom", message: "age 0–130" });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  }),
+  z.object({ id: uuid, field: z.literal("sex"), value: z.enum(["", "M", "F", "O", "U"]).transform((s) => s || null) }),
+]);
+
+export async function updatePatientField(input: z.input<typeof PatientField>): Promise<ActionResult> {
+  try {
+    const ctx = await requireContext();
+    const v = PatientField.parse(input);
+    const res = await ctx.supabase.from("patients").update({ [v.field]: v.value }).eq("id", v.id);
+    if (res.error?.code === "23505") throw new UserFacingError("Another patient already has that UHID.");
+    ok(res);
+    revalidatePath("/records");
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "updatePatientField");
+  }
+}

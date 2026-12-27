@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Camera, ClipboardList, Home, Settings, Stethoscope, Users } from "lucide-react";
+import { BarChart3, Camera, ClipboardList, Home, Settings, Sheet, Stethoscope, Users } from "lucide-react";
 
 const LINKS = [
   { href: "/", label: "Today", icon: Home },
   { href: "/capture", label: "Capture", icon: Camera },
   { href: "/followups", label: "Follow-ups", icon: ClipboardList },
-  { href: "/patients", label: "Patients", icon: Users },
+  { href: "/records", label: "Records", icon: Sheet },
+  { href: "/patients", label: "Patients", icon: Users, desktopOnly: true },
   { href: "/care-planner", label: "Care planner", icon: Stethoscope, desktopOnly: true },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings, desktopOnly: true },

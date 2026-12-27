@@ -260,3 +260,21 @@ describe("no table wipes", () => {
     await expect(db.pg.query(`truncate public.patients cascade`)).rejects.toThrow();
   });
 });
+
+describe("records sheet view", () => {
+  it("shows each clinic only its own patients, with latest activity", async () => {
+    await db.asUser(A_OWNER);
+    const a = await rows<{ full_name: string; visit_count: number; open_followups: number; last_test: string | null }>(
+      `select full_name, visit_count, open_followups, last_test from patient_sheet order by full_name`,
+    );
+    expect(a.map((r) => r.full_name)).toEqual(["Asha Rao", "C D"]);
+    const asha = a.find((r) => r.full_name === "Asha Rao")!;
+    expect(asha.visit_count).toBeGreaterThan(0);
+    expect(asha.last_test).not.toBeNull();
+    await db.asUser(B_OWNER);
+    const b = await rows<{ full_name: string }>(`select full_name from patient_sheet`);
+    expect(b.map((r) => r.full_name)).toEqual(["Bilal Khan"]);
+    await db.asAnon();
+    await expect(db.pg.query(`select * from patient_sheet`)).rejects.toThrow();
+  });
+});

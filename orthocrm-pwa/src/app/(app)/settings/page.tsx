@@ -5,6 +5,12 @@ import { BrandingForm, InviteForm, SheetsForm, TemplatesForm, ThresholdsForm } f
 
 export const metadata = { title: "Settings" };
 
+// Computed on the server so the server-rendered list and the browser's list always match.
+const ALL_TIMEZONES = (() => {
+  const zones = Intl.supportedValuesOf("timeZone");
+  return zones.includes("UTC") ? zones : [...zones, "UTC"];
+})();
+
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const ctx = await requireContext();
   const { welcome } = await searchParams;
@@ -24,6 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <Section title="Reminder thresholds" desc="Drives the follow-up queue and the daily morning digest.">
         <ThresholdsForm
+          timezones={ALL_TIMEZONES}
           disabled={!isOwner}
           initial={{
             blood_overdue_hours: s.blood_overdue_hours,
