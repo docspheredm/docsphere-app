@@ -15,7 +15,7 @@ const S = { type: "STRING", nullable: true };
 const SCHEMA = {
   type: "OBJECT",
   properties: {
-    procedure_name: S, laterality: { type: "STRING", enum: ["left", "right", "bilateral", "na"], nullable: true },
+    procedure_name: S, body_region: S, laterality: { type: "STRING", enum: ["left", "right", "bilateral", "na"], nullable: true },
     pre_op_diagnosis: S, post_op_diagnosis: S, hospital: S, surgeon: S, anaesthesia: S,
     surgery_date: S, admission_date: S, discharge_date: S,
     operative_notes: S, complications: S, discharge_summary: S, discharge_advice: S,
@@ -25,7 +25,7 @@ const SCHEMA = {
 };
 
 const SYSTEM = `You read orthopaedic discharge summaries and operative notes and return a structured DRAFT for the surgeon to check.
-Rules: copy only what is written; never invent values; leave a field null if absent. Dates as YYYY-MM-DD.
+Rules: copy only what is written; body_region is the joint or region in one or two words (e.g. "knee", "shoulder", "lumbar spine"); never invent values; leave a field null if absent. Dates as YYYY-MM-DD.
 operative_notes: the procedure/findings narrative, condensed but faithful. discharge_summary: the hospital course in a few lines.
 discharge_advice: medications, weight-bearing, physiotherapy and wound-care advice as written.
 implants: every implant, screw, plate, nail, graft fixation, prosthesis component or anchor, with size/lot/manufacturer when written.
