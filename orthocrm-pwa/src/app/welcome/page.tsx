@@ -127,7 +127,7 @@ export default function WelcomePage() {
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           {BENEFITS.map(({ icon: Icon, color, title, body }) => (
-            <div key={title} className="group rounded-3xl border border-slate-200 bg-paper p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+            <div key={title} className="group rounded-3xl border border-slate-200 bg-paper p-7 last:sm:col-span-2 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
               <div className={`mb-5 inline-flex rounded-2xl ${color} p-3`}>
                 <Icon size={26} />
               </div>
